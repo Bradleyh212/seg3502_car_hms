@@ -1,0 +1,38 @@
+sequenceDiagram
+    actor U as Acteur
+    participant CU as AnnulerRandonnee
+    participant FA as FacadeAuthentification
+    participant FR as FacadeRandonnees
+    participant DR as DepotRandonnees
+    participant R as Randonnee
+    participant I as Inscription
+    participant E as EmetteurEvenements
+    participant M as ServiceCourriel
+    U->>CU: annuler(randonneeId, motif)
+    CU->>FA: obtenirIdentiteAuthentifiee()
+    FA-->>CU: Principal
+    CU->>FR: annuler(randonneeId, principal, motif)
+    FR->>DR: rechercherParId(randonneeId)
+    DR-->>FR: Randonnee
+    FR->>R: verifierAnnulation(principal, motif, maintenant)
+    alt Droits valides, motif valide et avant depart
+        FR->>R: annuler(motif, maintenant, principal)
+        loop Inscriptions actives
+            R->>I: annuler()
+            I-->>R: Inscription annulee
+        end
+        R-->>FR: Transition et inscriptions annulees
+        FR->>DR: enregistrer(randonnee)
+        FR->>E: emettre(RandonneeAnnulee)
+        loop Inscriptions annulees
+            FR->>E: emettre(InscriptionAnnulee)
+        end
+        FR-->>CU: Confirmation et destinataires
+        loop Participants concernes
+            CU->>M: envoyerAvisAnnulation(motif)
+        end
+        CU-->>U: Confirmation
+    else Refus
+        FR-->>CU: Erreur
+        CU-->>U: Erreur
+    end

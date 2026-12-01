@@ -1,0 +1,23 @@
+sequenceDiagram
+    actor U as Randonneur
+    participant CU as InscrireRandonneur
+    participant FA as FacadeAuthentification
+    participant FP as FacadeRandonneurs
+    participant FS as FacadeSentiers
+    participant FR as FacadeRandonnees
+    participant M as ServiceCourriel
+    U->>CU: inscrire(randonneeId, courriel)
+    CU->>FA: verifierIdentite(courriel)
+    CU->>FR: obtenirInformations(randonneeId)
+    CU->>FS: obtenirDifficulte(sentierId)
+    CU->>FP: verifierAdmissibilite(courriel, difficulte)
+    alt Autorise et admissible
+        CU->>FR: inscrire(randonneeId, courriel)
+        FR-->>CU: Resultat inscription
+        opt Inscription acceptee
+            CU->>M: envoyerConfirmationOuAttente()
+        end
+        CU-->>U: Resultat
+    else Refus
+        CU-->>U: Erreur
+    end

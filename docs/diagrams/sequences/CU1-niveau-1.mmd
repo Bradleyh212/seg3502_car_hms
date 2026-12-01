@@ -1,0 +1,17 @@
+sequenceDiagram
+    actor U as Utilisateur
+    participant CU as ParcourirRandonnees
+    participant FR as FacadeRandonnees
+    participant FS as FacadeSentiers
+    participant FP as FacadeRandonneurs
+    U->>CU: parcourir(filtres)
+    CU->>FR: obtenirRandonneesOuvertes()
+    FR-->>CU: Randonnees
+    CU->>FS: obtenirInformationsSentiers()
+    FS-->>CU: Sentiers
+    CU->>CU: Filtrer et trier par depart
+    opt Randonneur authentifie
+        CU->>FP: evaluerCompatibilite()
+        FP-->>CU: Indicateurs
+    end
+    CU-->>U: Liste des randonnees

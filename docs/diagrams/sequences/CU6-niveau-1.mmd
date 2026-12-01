@@ -1,0 +1,19 @@
+sequenceDiagram
+    actor U as Randonneur
+    participant CU as AnnulerInscription
+    participant FA as FacadeAuthentification
+    participant FR as FacadeRandonnees
+    participant M as ServiceCourriel
+    U->>CU: consulterInscriptions(courriel)
+    CU->>FA: verifierIdentite(courriel)
+    CU->>FR: obtenirInscriptions(courriel)
+    FR-->>CU: Inscriptions
+    CU-->>U: Liste
+    U->>CU: confirmerAnnulation(randonneeId, inscriptionId)
+    CU->>FA: verifierIdentite(courriel)
+    CU->>FR: annulerInscription(randonneeId, inscriptionId, courriel)
+    FR-->>CU: Resultat et participant promu si applicable
+    opt Participant promu
+        CU->>M: envoyerAvisPromotion()
+    end
+    CU-->>U: Resultat

@@ -1,0 +1,43 @@
+sequenceDiagram
+    actor V as Visiteur
+    participant CU as EnregistrerRandonneur
+    participant FR as FacadeRandonneurs
+    participant DR as DepotRandonneurs
+    participant DI as DepotInvitations
+    participant I as Invitation
+    participant F as FabriqueRandonneur
+    participant FA as FacadeAuthentification
+    participant E as EmetteurEvenements
+    V->>CU: enregistrer(courriel, motDePasse, profil, invitation, decharge)
+    CU->>FR: validerDemande(courriel, profil, invitation, decharge)
+    FR->>FR: normaliserCourriel()
+    FR->>DR: rechercherParCourriel(courriel)
+    DR-->>FR: Resultat
+    FR->>DI: rechercherParCode(invitation)
+    DI-->>FR: Invitation ou absence
+    opt Invitation trouvee
+        FR->>I: estValide()
+        I-->>FR: Resultat
+    end
+    FR->>FR: validerProfilEtDecharge()
+    FR-->>CU: Validation
+    CU->>FA: validerMotDePasse(motDePasse)
+    FA-->>CU: Validation
+    alt Demande valide
+        CU->>FR: creerRandonneurEtConsommerInvitation()
+        FR->>F: creer(courriel, profil, decharge, ACTIVE)
+        F-->>FR: Randonneur
+        FR->>I: consommer(courriel)
+        Note over FR,DI: Enregistrement conjoint du profil et de l'invitation
+        FR->>DR: enregistrer(randonneur)
+        FR->>DI: enregistrer(invitation)
+        FR->>E: emettre(RandonneurEnregistre)
+        FR->>E: emettre(InvitationConsommee)
+        FR-->>CU: Randonneur cree
+        CU->>FA: creerIdentifiants(courriel, motDePasse)
+        FA->>FA: hacherEtEnregistrerMotDePasse()
+        FA-->>CU: Identifiants crees
+        CU-->>V: Confirmation
+    else Demande invalide
+        CU-->>V: Refus
+    end

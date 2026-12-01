@@ -1,0 +1,58 @@
+sequenceDiagram
+    actor U as Randonneur
+    participant CU as InscrireRandonneur
+    participant FA as FacadeAuthentification
+    participant FP as FacadeRandonneurs
+    participant DP as DepotRandonneurs
+    participant P as PolitiqueAdmissibilite
+    participant FS as FacadeSentiers
+    participant DS as DepotSentiers
+    participant FR as FacadeRandonnees
+    participant DR as DepotRandonnees
+    participant R as Randonnee
+    participant F as FabriqueInscription
+    participant E as EmetteurEvenements
+    participant M as ServiceCourriel
+    U->>CU: inscrire(randonneeId, courriel)
+    CU->>FA: verifierIdentite(courriel)
+    FA-->>CU: Autorisation
+    CU->>FR: obtenirInformations(randonneeId)
+    FR->>DR: rechercherParId(randonneeId)
+    DR-->>FR: Randonnee
+    FR-->>CU: Informations
+    CU->>FS: obtenirDifficulte(sentierId)
+    FS->>DS: rechercherParId(sentierId)
+    DS-->>FS: Sentier
+    FS-->>CU: Difficulte
+    CU->>FP: verifierAdmissibilite(courriel, difficulte)
+    FP->>DP: rechercherParCourriel(courriel)
+    DP-->>FP: Randonneur
+    FP->>P: verifierAdhesionEtHabilete(randonneur, difficulte)
+    P-->>FP: Admissibilite
+    FP-->>CU: Resultat
+    alt Autorise et admissible
+        CU->>FR: inscrire(randonneeId, courriel)
+        FR->>DR: rechercherParId(randonneeId)
+        DR-->>FR: Randonnee
+        FR->>R: verifierInscriptionPossible(courriel, maintenant)
+        alt Inscription possible
+            FR->>F: creer(courriel, maintenant)
+            F-->>FR: Inscription
+            FR->>R: inscrire(inscription)
+            Note over R: Confirmer si place disponible, sinon ajouter en attente
+            R-->>FR: Inscription et changements de statut
+            FR->>DR: enregistrer(randonnee)
+            FR->>E: emettre(InscriptionCreee)
+            opt Statut de la randonnee modifie
+                FR->>E: emettre(StatutRandonneeModifie)
+            end
+            FR-->>CU: Inscription acceptee
+            CU->>M: envoyerConfirmationOuAttente()
+            CU-->>U: Resultat
+        else Inscription impossible
+            FR-->>CU: Refus
+            CU-->>U: Refus
+        end
+    else Refus
+        CU-->>U: Erreur
+    end

@@ -1,0 +1,20 @@
+sequenceDiagram
+    actor U as Organisateur
+    participant CU as CreerRandonnee
+    participant FA as FacadeAuthentification
+    participant FP as FacadeRandonneurs
+    participant FS as FacadeSentiers
+    participant FR as FacadeRandonnees
+    U->>CU: creer(donneesRandonnee)
+    CU->>FA: verifierIdentiteEtRole()
+    CU->>FS: obtenirSentier(sentierId)
+    FS-->>CU: Sentier
+    CU->>FP: verifierCertification(organisateurId, difficulte, date)
+    FP-->>CU: Resultat
+    alt Organisateur autorise et donnees valides
+        CU->>FR: creerRandonnee(donnees)
+        FR-->>CU: Resultat
+        CU-->>U: Resultat
+    else Refus
+        CU-->>U: Erreur
+    end

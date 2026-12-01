@@ -1,0 +1,23 @@
+sequenceDiagram
+    actor U as Acteur
+    participant CU as MettreAJourRandonneur
+    participant FA as FacadeAuthentification
+    participant FP as FacadeRandonneurs
+    U->>CU: consulterProfil(cible)
+    CU->>FA: verifierDroits(acteur, cible)
+    alt Lecture autorisee
+        CU->>FP: obtenirProfil(cible)
+        FP-->>CU: Profil
+        CU-->>U: Formulaire
+    else Refus
+        CU-->>U: Erreur
+    end
+    U->>CU: modifier(cible, typeModification, donnees)
+    CU->>FA: verifierDroits(acteur, cible, typeModification)
+    alt Modification autorisee
+        CU->>FP: modifier(cible, typeModification, donnees)
+        FP-->>CU: Resultat
+        CU-->>U: Resultat
+    else Refus
+        CU-->>U: Erreur
+    end

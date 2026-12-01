@@ -1,0 +1,51 @@
+sequenceDiagram
+    actor U as Randonneur
+    participant CU as AnnulerInscription
+    participant FA as FacadeAuthentification
+    participant FR as FacadeRandonnees
+    participant DR as DepotRandonnees
+    participant R as Randonnee
+    participant I as Inscription
+    participant E as EmetteurEvenements
+    participant M as ServiceCourriel
+    U->>CU: consulterInscriptions(courriel)
+    CU->>FA: verifierIdentite(courriel)
+    CU->>FR: obtenirInscriptions(courriel)
+    FR->>DR: rechercherParParticipant(courriel)
+    DR-->>FR: Randonnees et inscriptions
+    FR-->>CU: Inscriptions
+    CU-->>U: Liste
+    U->>CU: confirmerAnnulation(randonneeId, inscriptionId)
+    CU->>FA: verifierIdentite(courriel)
+    CU->>FR: annulerInscription(randonneeId, inscriptionId, courriel)
+    FR->>DR: rechercherParId(randonneeId)
+    DR-->>FR: Randonnee
+    FR->>R: verifierAnnulation(inscriptionId, courriel, maintenant)
+    alt Autorise et avant la date limite
+        FR->>R: annulerInscription(inscriptionId)
+        R->>I: annuler()
+        opt Place liberee
+            alt Liste attente non vide
+                R->>I: confirmerPremierEnAttente()
+            else Aucun participant en attente
+                R->>R: recalculerStatut()
+            end
+        end
+        R-->>FR: Changements et promotion eventuelle
+        FR->>DR: enregistrer(randonnee)
+        FR->>E: emettre(InscriptionAnnulee)
+        opt Participant promu
+            FR->>E: emettre(InscriptionConfirmee)
+        end
+        opt Statut modifie
+            FR->>E: emettre(StatutRandonneeModifie)
+        end
+        FR-->>CU: Resultat
+        opt Participant promu
+            CU->>M: envoyerAvisPromotion()
+        end
+        CU-->>U: Confirmation
+    else Refus
+        FR-->>CU: Erreur
+        CU-->>U: Refus
+    end

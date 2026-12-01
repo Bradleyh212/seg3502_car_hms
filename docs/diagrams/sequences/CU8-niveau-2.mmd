@@ -1,0 +1,28 @@
+sequenceDiagram
+    actor S as Systeme
+    participant CU as FermerRandonnee
+    participant FA as FacadeAuthentification
+    participant FR as FacadeRandonnees
+    participant DR as DepotRandonnees
+    participant R as Randonnee
+    participant E as EmetteurEvenements
+    S->>CU: fermer(randonneeId)
+    CU->>FA: verifierAutorisationSysteme()
+    alt Autorise
+        CU->>FR: fermer(randonneeId, maintenant)
+        FR->>DR: rechercherParId(randonneeId)
+        DR-->>FR: Randonnee
+        FR->>R: fermer(maintenant, Systeme)
+        alt Echeance atteinte et transition permise
+            R-->>FR: Transition enregistree
+            FR->>DR: enregistrer(randonnee)
+            FR->>E: emettre(StatutRandonneeModifie)
+            FR-->>CU: Confirmation
+        else Aucune transition
+            R-->>FR: Refus ou aucun changement
+            FR-->>CU: Resultat
+        end
+        CU-->>S: Resultat
+    else Refus
+        CU-->>S: Erreur
+    end

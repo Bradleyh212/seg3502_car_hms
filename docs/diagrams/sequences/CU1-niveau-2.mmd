@@ -1,0 +1,38 @@
+sequenceDiagram
+    actor U as Utilisateur
+    participant CU as ParcourirRandonnees
+    participant FR as FacadeRandonnees
+    participant DR as DepotRandonnees
+    participant R as Randonnee
+    participant FS as FacadeSentiers
+    participant DS as DepotSentiers
+    participant FP as FacadeRandonneurs
+    participant DP as DepotRandonneurs
+    participant P as PolitiqueAdmissibilite
+    U->>CU: parcourir(filtres)
+    CU->>FR: obtenirRandonneesOuvertes()
+    FR->>DR: rechercherRandonneesOuvertes()
+    DR-->>FR: Randonnees
+    loop Pour chaque randonnee
+        FR->>R: calculerPlacesRestantes()
+        R-->>FR: Places
+    end
+    FR-->>CU: Randonnees
+    loop Pour chaque sentier concerne
+        CU->>FS: obtenirSentier(sentierId)
+        FS->>DS: rechercherParId(sentierId)
+        DS-->>FS: Sentier
+        FS-->>CU: Informations du sentier
+    end
+    CU->>CU: Filtrer et trier par depart
+    opt Randonneur authentifie
+        CU->>FP: evaluerCompatibilite(courriel, resultats)
+        FP->>DP: rechercherParCourriel(courriel)
+        DP-->>FP: Randonneur
+        loop Pour chaque resultat
+            FP->>P: verifierHabilete(randonneur, difficulte)
+            P-->>FP: Compatible ou non
+        end
+        FP-->>CU: Indicateurs
+    end
+    CU-->>U: Liste filtree et triee

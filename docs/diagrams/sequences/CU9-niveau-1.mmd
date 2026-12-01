@@ -1,0 +1,20 @@
+sequenceDiagram
+    actor S as Systeme
+    participant CU as EnvoyerRappel
+    participant FR as FacadeRandonnees
+    participant FS as FacadeSentiers
+    participant W as ServiceMeteo
+    participant M as ServiceCourriel
+    S->>CU: envoyerRappel(randonneeId)
+    CU->>FR: obtenirRandonneeEtParticipantsConfirmes(randonneeId)
+    FR-->>CU: Informations
+    alt Depart demain et randonnee non annulee
+        CU->>FS: obtenirSentier(sentierId)
+        FS-->>CU: Sentier
+        CU->>W: obtenirPrevision(sentier, dateDepart)
+        W-->>CU: Prevision ou indisponibilite
+        loop Participants confirmes
+            CU->>M: envoyerRappel()
+        end
+    end
+    CU-->>S: Resultat

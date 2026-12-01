@@ -1,0 +1,50 @@
+sequenceDiagram
+    actor U as Organisateur
+    participant CU as CreerRandonnee
+    participant FA as FacadeAuthentification
+    participant FP as FacadeRandonneurs
+    participant DP as DepotRandonneurs
+    participant C as Certification
+    participant FS as FacadeSentiers
+    participant DS as DepotSentiers
+    participant T as Sentier
+    participant FR as FacadeRandonnees
+    participant F as FabriqueRandonnee
+    participant DR as DepotRandonnees
+    participant E as EmetteurEvenements
+    U->>CU: creer(donneesRandonnee)
+    CU->>FA: verifierIdentiteEtRole()
+    CU->>FS: obtenirSentier(sentierId)
+    FS->>DS: rechercherParId(sentierId)
+    DS-->>FS: Sentier
+    opt Sentier trouve
+        FS->>T: estOuvert(dateDepart)
+        T-->>FS: Disponibilite
+    end
+    FS-->>CU: Informations et disponibilite
+    CU->>FP: verifierCertification(organisateurId, difficulte, date)
+    FP->>DP: rechercherParCourriel(organisateurId)
+    DP-->>FP: Randonneur
+    opt Certification presente
+        FP->>C: estValide(date)
+        C-->>FP: Validite
+    end
+    FP->>FP: verifierNiveauCertification(difficulte)
+    FP-->>CU: Resultat
+    alt Organisateur autorise et sentier admissible
+        CU->>FR: creerRandonnee(donnees)
+        FR->>FR: verifierDatesEtCapacite()
+        alt Donnees valides
+            FR->>F: creer(donnees, OUVERTE)
+            F-->>FR: Randonnee
+            FR->>DR: enregistrer(randonnee)
+            FR->>E: emettre(RandonneeCreee)
+            FR-->>CU: Confirmation
+            CU-->>U: Confirmation
+        else Donnees invalides
+            FR-->>CU: Refus
+            CU-->>U: Refus
+        end
+    else Refus
+        CU-->>U: Erreur
+    end

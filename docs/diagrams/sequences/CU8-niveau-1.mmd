@@ -1,0 +1,14 @@
+sequenceDiagram
+    actor S as Systeme
+    participant CU as FermerRandonnee
+    participant FA as FacadeAuthentification
+    participant FR as FacadeRandonnees
+    S->>CU: fermer(randonneeId)
+    CU->>FA: verifierAutorisationSysteme()
+    alt Autorise
+        CU->>FR: fermer(randonneeId, maintenant)
+        FR-->>CU: Resultat
+        CU-->>S: Resultat
+    else Refus
+        CU-->>S: Erreur
+    end
