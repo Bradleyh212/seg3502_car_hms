@@ -35,6 +35,7 @@ Scénario: Consulter ses inscriptions et les informations utiles à la sélectio
 
   Scénario: Refuser la consultation des inscriptions d’un autre randonneur
     Étant donné un randonneur authentifié comme « lea@example.test »
+    Et « autre@example.test » possède des inscriptions enregistrées
     Quand il demande les inscriptions de « autre@example.test » sans y être autorisé
     Alors la consultation est refusée
     Et aucune inscription de cet autre randonneur n’est divulguée

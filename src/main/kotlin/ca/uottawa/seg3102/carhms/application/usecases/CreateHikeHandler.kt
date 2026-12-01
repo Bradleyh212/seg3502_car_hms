@@ -1,0 +1,63 @@
+package ca.uottawa.seg3102.carhms.application.usecases
+
+import ca.uottawa.seg3102.carhms.application.dtos.queries.CreateHikeRequest
+import java.time.Clock
+import java.time.Duration
+import java.time.LocalDate
+import java.util.UUID
+
+class CreateHikeHandler(
+    private val repository: HmsRepository,
+    private val authentication: HmsAuthentication,
+    private val events: HmsEventPublisher,
+    private val clock: Clock = Clock.systemDefaultZone(),
+) : CreateHike {
+    override fun createHike(request: CreateHikeRequest): UUID {
+        val actor = authentication.authenticatedEmail()
+        if (actor == null || !actor.equals(request.organizerEmail, true) || HmsRole.ORGANIZER !in authentication.roles(actor)) {
+            reject("La création exige un organisateur authentifié")
+        }
+        if (request.title.isBlank()) reject("Le titre est obligatoire")
+        if (request.description.isBlank() || request.expectedDuration.isZero || request.expectedDuration.isNegative || request.capacity <= 0) {
+            reject("Les informations de la randonnée sont invalides")
+        }
+        if (!request.registrationDeadline.isBefore(request.startsAt) ||
+            Duration.between(request.registrationDeadline, request.startsAt) > Duration.ofDays(14)
+        ) reject("La date limite doit précéder le début d’au plus deux semaines")
+
+        val trail = repository.findTrail(request.trailId) ?: reject("Le sentier n’existe pas dans les données CCN")
+        if (!trail.isInCapitalRegion) reject("Le sentier doit se trouver dans la région de la capitale nationale")
+        if (!trail.allowsHiking) reject("La randonnée n’est pas autorisée sur ce sentier")
+        val hikeDate = request.startsAt.toLocalDate()
+        if (hikeDate.isBefore(trail.seasonOpens) || hikeDate.isAfter(trail.seasonCloses)) {
+            reject("La date est hors de la saison d’ouverture du sentier")
+        }
+        val organizer = repository.findHiker(actor) ?: reject("Le profil de l’organisateur est introuvable")
+        val certification = organizer.organizerCertification ?: reject("La certification d’organisateur est absente")
+        if (hikeDate.isBefore(certification.issuedOn) || hikeDate.isAfter(certification.expiresOn)) {
+            reject("La certification n’est pas valide à la date de la randonnée")
+        }
+        if (certification.organizerLevel.ordinal < trail.difficulty.ordinal) {
+            reject("Le niveau d’organisateur est inférieur à la difficulté du sentier")
+        }
+
+        val hike = HikeRecord(
+            id = UUID.randomUUID(),
+            title = request.title.trim(),
+            description = request.description.trim(),
+            trailId = trail.id,
+            organizerEmail = actor,
+            startsAt = request.startsAt,
+            expectedDuration = request.expectedDuration,
+            registrationDeadline = request.registrationDeadline,
+            capacity = request.capacity,
+            state = HikeState.OPEN,
+            changedBy = actor,
+        )
+        repository.transaction { repository.saveHike(hike) }
+        events.publish(HmsEvent("hike", hike.id.toString(), null, HikeState.OPEN.name, actor))
+        return hike.id
+    }
+
+    private fun reject(message: String): Nothing = throw CommandRejectedException(message)
+}

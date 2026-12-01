@@ -25,7 +25,7 @@ Scénario: Annuler une inscription confirmée sans liste d’attente
     Et la randonnée reste complète car la place libérée est reprise
 
   Scénario: Annuler une inscription en attente
-    Étant donné un randonneur authentifié en liste d’attente avant la date limite
+    Étant donné un randonneur authentifié en liste d’attente d’une randonnée complète avant la date limite
     Quand il confirme l’annulation de son inscription
     Alors son inscription devient annulée
     Et les inscriptions confirmées restent inchangées
@@ -38,7 +38,7 @@ Scénario: Annuler une inscription confirmée sans liste d’attente
     Et son inscription reste confirmée
 
   Scénario: Revérifier la date limite après la consultation des inscriptions
-    Étant donné un randonneur ayant consulté une inscription alors indiquée comme annulable
+    Étant donné un randonneur authentifié ayant consulté son inscription confirmée alors indiquée comme annulable
     Et la date limite est passée depuis cette consultation
     Quand il confirme l’annulation de cette inscription
     Alors l’annulation est refusée
@@ -46,6 +46,7 @@ Scénario: Annuler une inscription confirmée sans liste d’attente
 
   Scénario: Refuser l’annulation de l’inscription d’un autre randonneur
     Étant donné un utilisateur authentifié comme « lea@example.test »
+    Et une inscription confirmée appartient à « autre@example.test »
     Quand il demande l’annulation de l’inscription de « autre@example.test » sans y être autorisé
     Alors l’annulation est refusée
     Et l’inscription de cet autre randonneur reste inchangée

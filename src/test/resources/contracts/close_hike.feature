@@ -18,6 +18,7 @@ Fonctionnalité: Fermer une randonnée à la date limite
   @hypothese_documentee
   Scénario: Fermer une randonnée complète après sa date limite
     Étant donné une randonnée complète dont la date limite est passée
+    Et ses inscriptions comprennent des inscriptions confirmées et en attente
     Et une exécution interne autorisée
     Quand la commande de fermeture reçoit l’identifiant de cette randonnée
     Alors la randonnée devient fermée

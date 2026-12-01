@@ -330,4 +330,8 @@ ChatGPT (Codex) a été utilisé pour restructurer le brouillon, proposer des d�
 - Document des exigences initiales du CAR-HMS (CAR-Req-01), automne 2026.
 - Groupe 14, SEG 3502. Dépôt du projet Cairn et contrats Cucumber du livrable 1.
 - SEG 3502. Énoncé du livrable 2, automne 2026.
-- Les liens vers les exécutions GitHub Actions en échec et en réussite seront ajoutés après les deux exécutions.
+
+### Bonus — Intégration continue
+
+- [Phase rouge — 99 scénarios Cucumber échouent sur les commandes `TODO()`](https://github.com/Bradleyh212/seg3502_car_hms/actions/runs/46583637729)
+- Phase verte — lien à ajouter après la réussite des tests.

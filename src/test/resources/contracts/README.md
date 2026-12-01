@@ -102,10 +102,10 @@ Les heures d’inscription et les acteurs des changements sont consignés par le
 ## Vérification et portée
 
 Les treize contrats sont découverts par Cucumber sur JUnit Platform avec
-`./gradlew test`. Les définitions de pas arrangent les données à l’aide de dépôts
-en mémoire et de services simulés, puis appellent les commandes provisoires. En
-phase rouge, chaque commande est volontairement laissée en `TODO()`; les scénarios
-doivent donc échouer à cet endroit, et non au chargement Gherkin ou à la résolution
-des pas. Le workflow manuel `.github/workflows/tdd-red.yml` exécute la même commande
-avec Java 21. Sign In, Sign Out et Generate Trail Usage Report restent exclus
+`./gradlew test`. Les définitions de pas arrangent et vérifient les données à
+l’aide de dépôts en mémoire et de services simulés, puis appellent les commandes.
+Les commandes implémentent les comportements décrits par les contrats; les
+adaptateurs persistants et les intégrations externes restent hors de ce livrable.
+Le workflow manuel `.github/workflows/tdd-red.yml` exécute la même commande avec
+Java 21. Sign In, Sign Out et Generate Trail Usage Report restent exclus
 conformément au livrable.

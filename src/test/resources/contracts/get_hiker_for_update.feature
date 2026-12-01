@@ -42,6 +42,7 @@ Fonctionnalité: Consulter les renseignements courants pour le formulaire de mis
 
   Scénario: Refuser la consultation d’un autre randonneur sans autorisation
     Étant donné un randonneur authentifié sous « lea@example.test » sans rôle d’administrateur
+    Et le randonneur « autre@example.test » possède un profil privé enregistré
     Quand il demande les renseignements de « autre@example.test » en utilisant sa propre identité comme acteur
     Alors la consultation est refusée
     Et aucun renseignement privé du randonneur cible n’est divulgué
@@ -55,6 +56,7 @@ Fonctionnalité: Consulter les renseignements courants pour le formulaire de mis
 
   Scénario: Refuser l’usurpation d’une identité d’administrateur dans la requête
     Étant donné un randonneur authentifié sous « lea@example.test » sans rôle d’administrateur
+    Et le randonneur « autre@example.test » possède un profil privé enregistré
     Quand il demande les renseignements de « autre@example.test » en fournissant « admin@example.test » comme acteur
     Alors la consultation est refusée car le courriel fourni ne lui confère pas les droits d’un administrateur
     Et aucun renseignement privé du randonneur cible n’est divulgué

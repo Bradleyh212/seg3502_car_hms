@@ -2,8 +2,10 @@
 
 These declarations cover Deliverable 1's nine included use cases, based on
 SEG3102_Livrable1_FR.pdf section 2 and CAR-Req-01 section 3.2 and glossary.
-They specify application boundaries only; KDoc describes future behavior and
-does not enforce validation, authorization, persistence, scheduling, or email delivery.
+Handlers implement the validation, authorization, state transitions and notifications
+against the repository and service ports in `HmsPorts.kt`. The contract suite uses an
+in-memory repository; a production persistence adapter and scheduler remain outside
+this deliverable.
 Sign In, Sign Out and Generate Trail Usage Report are intentionally excluded.
 
 | Interface | Application commands |
@@ -46,8 +48,8 @@ explicit read operations alongside the existing commands:
   certification is still returned with its dates. No credentials or invitation
   codes are included in either response.
 
-These are declarations and data only. No retrieval, authorization, eligibility
-calculation or command behavior is implemented.
+The read and command behavior is implemented by the use-case handlers. They preserve
+the DTO boundaries and do not expose credentials or invitation codes in read results.
 
 ## Signature and interpretation assumptions
 

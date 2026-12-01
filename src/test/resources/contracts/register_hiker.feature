@@ -26,10 +26,10 @@ Scénario: Enregistrer un membre majeur avec des informations valides
     Et le profil, les identifiants et la consommation de l’invitation sont enregistrés dans la même transaction
 
   Scénario: Refuser un code d’invitation invalide
-    Étant donné une demande contenant tous les renseignements valides et une décharge acceptée
-    Quand l’enregistrement est soumis avec un code d’invitation invalide
+    Étant donné une demande pour « invalide@example.test » avec l’invitation valide « INV-CU2-VALID », tous les renseignements valides et une décharge acceptée
+    Quand l’enregistrement est soumis avec le code d’invitation invalide « INV-CU2-INVALID »
     Alors l’enregistrement est refusé
-    Et aucun randonneur n’est créé par cette demande
+    Et aucun profil n’est créé pour « invalide@example.test »
 
   Scénario: Refuser un courriel déjà enregistré
     Étant donné un randonneur enregistré sous « lea@example.test »

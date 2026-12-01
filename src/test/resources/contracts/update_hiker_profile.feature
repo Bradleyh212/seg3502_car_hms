@@ -35,6 +35,7 @@ Scénario: Remplacer les renseignements personnels par des valeurs valides
 
   Scénario: Refuser la modification du profil d’un autre randonneur
     Étant donné un randonneur authentifié comme « lea@example.test »
+    Et le randonneur cible « autre@example.test » possède un profil enregistré
     Quand il soumet des renseignements pour « autre@example.test » sans y être autorisé
     Alors la mise à jour est refusée
     Et le profil de cet autre randonneur reste inchangé

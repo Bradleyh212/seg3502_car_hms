@@ -18,7 +18,7 @@ Scénario: Lister les randonnées ouvertes sans authentification
 
   Plan du scénario: Rechercher avec chacun des critères prévus
     Étant donné deux randonnées ouvertes dont une seule correspond au critère <critère> de valeur <valeur>
-    Quand un visiteur recherche les randonnées avec ce seul critère
+    Quand un visiteur recherche les randonnées avec le seul critère <critère> et la valeur «<valeur>»
     Alors seule la randonnée correspondante est retournée
 
     Exemples:
