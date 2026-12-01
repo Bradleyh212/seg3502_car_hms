@@ -278,48 +278,48 @@ Les diagrammes présentent le chemin nominal et, lorsque le résultat change, le
 
 ### CU1. Parcourir les randonnées
 
-Niveau 1  
-Niveau 2
+- **Niveau 1 :** [CU1-niveau-1.mmd](diagrams/sequences/CU1-niveau-1.mmd)
+- **Niveau 2 :** [CU1-niveau-2.mmd](diagrams/sequences/CU1-niveau-2.mmd)
 
 ### CU2. Enregistrer un randonneur
 
-Niveau 1  
-Niveau 2
+- **Niveau 1 :** [CU2-niveau-1.mmd](diagrams/sequences/CU2-niveau-1.mmd)
+- **Niveau 2 :** [CU2-niveau-2.mmd](diagrams/sequences/CU2-niveau-2.mmd)
 
 ### CU5. S’inscrire à une randonnée
 
-Niveau 1  
-Niveau 2
+- **Niveau 1 :** [CU5-niveau-1.mmd](diagrams/sequences/CU5-niveau-1.mmd)
+- **Niveau 2 :** [CU5-niveau-2.mmd](diagrams/sequences/CU5-niveau-2.mmd)
 
 ### CU6. Annuler une inscription
 
-Niveau 1  
-Niveau 2
+- **Niveau 1 :** [CU6-niveau-1.mmd](diagrams/sequences/CU6-niveau-1.mmd)
+- **Niveau 2 :** [CU6-niveau-2.mmd](diagrams/sequences/CU6-niveau-2.mmd)
 
 ### CU7. Mettre à jour un randonneur
 
-Niveau 1  
-Niveau 2
+- **Niveau 1 :** [CU7-niveau-1.mmd](diagrams/sequences/CU7-niveau-1.mmd)
+- **Niveau 2 :** [CU7-niveau-2.mmd](diagrams/sequences/CU7-niveau-2.mmd)
 
 ### CU8. Fermer une randonnée
 
-Niveau 1  
-Niveau 2
+- **Niveau 1 :** [CU8-niveau-1.mmd](diagrams/sequences/CU8-niveau-1.mmd)
+- **Niveau 2 :** [CU8-niveau-2.mmd](diagrams/sequences/CU8-niveau-2.mmd)
 
 ### CU9. Envoyer un rappel de randonnée
 
-Niveau 1  
-Niveau 2
+- **Niveau 1 :** [CU9-niveau-1.mmd](diagrams/sequences/CU9-niveau-1.mmd)
+- **Niveau 2 :** [CU9-niveau-2.mmd](diagrams/sequences/CU9-niveau-2.mmd)
 
 ### CU10. Créer une randonnée
 
-Niveau 1  
-Niveau 2
+- **Niveau 1 :** [CU10-niveau-1.mmd](diagrams/sequences/CU10-niveau-1.mmd)
+- **Niveau 2 :** [CU10-niveau-2.mmd](diagrams/sequences/CU10-niveau-2.mmd)
 
 ### CU11. Annuler une randonnée
 
-Niveau 1  
-Niveau 2
+- **Niveau 1 :** [CU11-niveau-1.mmd](diagrams/sequences/CU11-niveau-1.mmd)
+- **Niveau 2 :** [CU11-niveau-2.mmd](diagrams/sequences/CU11-niveau-2.mmd)
 
 ## 7. Déclaration d’utilisation de l’IA générative
 

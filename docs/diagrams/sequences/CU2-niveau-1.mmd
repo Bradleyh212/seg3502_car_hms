@@ -3,17 +3,18 @@ sequenceDiagram
     participant CU as EnregistrerRandonneur
     participant FR as FacadeRandonneurs
     participant FA as FacadeAuthentification
+
     V->>CU: enregistrer(courriel, motDePasse, profil, invitation, decharge)
     CU->>FR: validerDemande(courriel, profil, invitation, decharge)
     FR-->>CU: Validation
-    CU->>FA: validerMotDePasse(motDePasse)
-    FA-->>CU: Validation
+
     alt Demande valide
-        CU->>FR: creerRandonneurEtConsommerInvitation()
-        FR-->>CU: Randonneur cree
-        CU->>FA: creerIdentifiants(courriel, motDePasse)
-        FA-->>CU: Identifiants crees
-        CU-->>V: Confirmation
-    else Demande invalide
-        CU-->>V: Refus
+        CU->>FA: validerEtPreparerIdentifiants(courriel, motDePasse)
+        FA-->>CU: Identifiants préparés ou motif du refus
+        alt Identifiants préparés
+            CU->>FR: finaliserInscription(profil, invitation, identifiants)
+            FR-->>CU: Résultat de la transaction
+        end
     end
+
+    CU-->>V: Confirmation ou motif du refus

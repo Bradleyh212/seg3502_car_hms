@@ -1,46 +1,53 @@
 sequenceDiagram
-    actor U as Acteur
+    actor U as Randonneur ou administrateur
     participant CU as MettreAJourRandonneur
     participant FA as FacadeAuthentification
     participant FP as FacadeRandonneurs
     participant DP as DepotRandonneurs
-    participant R as Randonneur
-    participant E as EmetteurEvenements
-    U->>CU: consulterProfil(cible)
+
+    U->>CU: consulterProfil(acteur, cible)
     CU->>FA: verifierDroitsLecture(acteur, cible)
-    alt Lecture autorisee
+    FA-->>CU: Décision
+
+    alt Lecture autorisée
         CU->>FP: obtenirProfil(cible)
         FP->>DP: rechercherParCourriel(cible)
         DP-->>FP: Randonneur
-        FP-->>CU: Profil
+        FP-->>CU: Profil et renseignements enregistrés
         CU-->>U: Formulaire
-    else Refus
-        CU-->>U: Erreur
+    else Lecture refusée
+        CU-->>U: Motif du refus
     end
-    U->>CU: modifier(cible, typeModification, donnees)
+
+    U->>CU: modifier(acteur, cible, typeModification, donnees)
     CU->>FA: verifierDroits(acteur, cible, typeModification)
-    Note over CU,FA: Profil propre ou administrateur autorise; adhesion et certification reservees a administrateur
-    alt Modification autorisee
+    Note over CU,FA: Le randonneur modifie son profil. L’administrateur autorisé peut modifier le profil, l’adhésion ou la certification.
+    FA-->>CU: Décision
+
+    alt Modification autorisée
         CU->>FP: modifier(cible, typeModification, donnees)
         FP->>DP: rechercherParCourriel(cible)
         DP-->>FP: Randonneur
+
         alt Profil
-            FP->>R: modifierProfil(donnees)
-        else Adhesion
-            FP->>R: modifierAdhesion(statut)
+            FP->>FP: valider les données et modifier le profil
+        else Adhésion
+            FP->>FP: valider et modifier le statut d’adhésion
         else Certification
-            FP->>R: enregistrerCertification(certification)
+            FP->>FP: valider et enregistrer la certification
         end
-        R-->>FP: Resultat et changements
-        alt Modification valide
-            FP->>DP: enregistrer(randonneur)
-            FP->>E: emettre(evenementCorrespondant)
+
+        alt Données valides et état modifié
+            FP->>DP: enregistrer le randonneur
+            DP-->>FP: Enregistrement réussi
+            FP->>FP: publier l’événement correspondant
             FP-->>CU: Confirmation
-            CU-->>U: Confirmation
-        else Modification invalide
-            FP-->>CU: Refus
-            CU-->>U: Refus
+        else Données valides et état identique
+            FP-->>CU: Aucune modification nécessaire
+        else Données invalides
+            FP-->>CU: Motif du refus
         end
-    else Refus
-        CU-->>U: Erreur
+        CU-->>U: Résultat de la modification
+    else Modification refusée
+        CU-->>U: Motif du refus
     end
