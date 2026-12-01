@@ -9,10 +9,18 @@ Fonctionnalité: Mettre à jour ses renseignements personnels
 Scénario: Remplacer les renseignements personnels par des valeurs valides
     Étant donné un randonneur authentifié sous « lea@example.test »
     Et son adhésion et sa certification éventuelle sont déjà enregistrées
-    Quand il soumet pour lui-même un nom, un téléphone, une adresse et une date de naissance valides
+    Quand il soumet son identité d’acteur et sa propre identité comme cible, avec un nom, un téléphone, une adresse et une date de naissance valides
     Et un contact d’urgence complet et un niveau d’habileté valides
     Alors ces renseignements personnels sont mis à jour
     Et son statut d’adhésion et sa certification éventuelle restent inchangés
+
+  Scénario: Un administrateur autorisé modifie le profil d’un randonneur
+    Étant donné un administrateur authentifié sous « admin@example.test » autorisé à mettre à jour les randonneurs
+    Et un randonneur cible sous « lea@example.test » avec un profil complet
+    Quand l’administrateur soumet son identité d’acteur, celle du randonneur cible et des renseignements personnels valides
+    Alors les renseignements personnels de la cible sont mis à jour
+    Et l’administrateur reste distinct du randonneur cible dans la commande
+    Et le statut d’adhésion et la certification éventuelle de la cible restent inchangés
 
   Scénario: Mettre à jour uniquement les valeurs modifiées dans le formulaire complet
     Étant donné un randonneur authentifié ayant changé de téléphone

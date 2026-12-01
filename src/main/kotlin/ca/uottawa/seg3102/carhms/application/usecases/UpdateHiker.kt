@@ -14,7 +14,7 @@ interface UpdateHiker {
      */
     fun getHikerForUpdate(request: GetHikerForUpdateRequest): HikerForUpdate
 
-    /** Replaces the authenticated hiker's personal information. */
+    /** Replaces personal information for the authenticated hiker or an authorized target. */
     fun updateHikerProfile(request: UpdateHikerProfileRequest)
 
     /** Allows an administrator to change a hiker's membership status. */

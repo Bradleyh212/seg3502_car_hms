@@ -56,7 +56,9 @@ calculation or command behavior is implemented.
   identifiers are opaque NCC strings. A registration is identified by hike and hiker.
 - Actor emails must be derived from a trusted authenticated context by a future
   adapter. Passing an email is not authentication or authorization. Registration
-  accepts an invitation and waiver; credentials belong to the excluded sign-in flow.
+  receives a password with the invitation and waiver; the profile, login credentials
+  and invitation consumption are persisted in one transaction. Sign-in remains
+  outside this use case.
 - Profile updates replace all personal details. Administrative membership changes
   and certification approval are separate commands under UpdateHiker because their
   inputs and permissions differ. No external membership-management process is added.

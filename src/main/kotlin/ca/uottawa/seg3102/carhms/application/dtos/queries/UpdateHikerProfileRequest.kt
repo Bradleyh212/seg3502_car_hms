@@ -1,7 +1,8 @@
 package ca.uottawa.seg3102.carhms.application.dtos.queries
 
-/** Replaces personal details for the authenticated hiker; email remains the identity. */
+/** An authenticated hiker updates their own profile or an authorized administrator updates the target. */
 data class UpdateHikerProfileRequest(
+    val actorEmail: String,
     val hikerEmail: String,
     val details: HikerDetails,
 )

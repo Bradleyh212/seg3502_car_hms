@@ -23,4 +23,16 @@ dependencies {
     implementation(platform(org.springframework.boot.gradle.plugin.SpringBootPlugin.BOM_COORDINATES))
     implementation("org.springframework.boot:spring-boot-starter")
     implementation(kotlin("reflect"))
+
+    testImplementation(kotlin("test"))
+    testImplementation("io.cucumber:cucumber-java:8.1.0")
+    testImplementation("io.cucumber:cucumber-picocontainer:8.1.0")
+    testImplementation("io.cucumber:cucumber-junit-platform-engine:8.1.0")
+    testImplementation("org.junit.jupiter:junit-jupiter:6.1.2")
+    testImplementation("org.junit.platform:junit-platform-suite:6.1.2")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher:6.1.2")
+}
+
+tasks.test {
+    useJUnitPlatform()
 }

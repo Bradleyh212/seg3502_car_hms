@@ -70,9 +70,10 @@ Les heures d’inscription et les acteurs des changements sont consignés par le
   nouveau mode de recherche. Le parcours permettant de la sélectionner reste indéfini.
 - **Enregistrement et authentification** : le glossaire et le cas d’utilisation
   permettent l’enregistrement d’un visiteur membre du club, tandis que la section
-  2.2 impose l’authentification hors consultation publique. Le contrat décrit les
-  données de l’enregistrement sans trancher le mécanisme d’accès. La création ou
-  l’association des identifiants de connexion n’est pas définie non plus.
+  2.2 impose l’authentification hors consultation publique. Le contrat d’inscription
+  fournit maintenant un mot de passe; l’authentification prépare les identifiants,
+  puis le profil, les identifiants et la consommation de l’invitation sont enregistrés
+  dans la même transaction. La connexion reste hors de portée.
 - **Déclencheurs automatiques** : le diagramme associe fermeture et rappel au
   randonneur; les résumés décrivent des déclencheurs temporels. Le choix déjà documenté
   d’une exécution interne est signalé; son lien avec l’exigence de consigner un
@@ -100,8 +101,11 @@ Les heures d’inscription et les acteurs des changements sont consignés par le
 
 ## Vérification et portée
 
-Les fichiers sont destinés à être analysés par le parseur Gherkin officiel.
-Sans définitions d’étapes ni moteur Cucumber configuré, `./gradlew build` vérifie
-la compilation et l’intégration des ressources, pas l’exécution de ces comportements.
-Aucune dépendance Cucumber, définition d’étape ou logique métier n’est ajoutée.
-Sign In, Sign Out et Generate Trail Usage Report restent exclus conformément au livrable.
+Les treize contrats sont découverts par Cucumber sur JUnit Platform avec
+`./gradlew test`. Les définitions de pas arrangent les données à l’aide de dépôts
+en mémoire et de services simulés, puis appellent les commandes provisoires. En
+phase rouge, chaque commande est volontairement laissée en `TODO()`; les scénarios
+doivent donc échouer à cet endroit, et non au chargement Gherkin ou à la résolution
+des pas. Le workflow manuel `.github/workflows/tdd-red.yml` exécute la même commande
+avec Java 21. Sign In, Sign Out et Generate Trail Usage Report restent exclus
+conformément au livrable.

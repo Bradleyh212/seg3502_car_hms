@@ -9,18 +9,21 @@ Fonctionnalité: Enregistrer un randonneur
 Scénario: Enregistrer un membre majeur avec des informations valides
     Étant donné un membre du club âgé de 25 ans disposant d’un code d’invitation valide
     Et le courriel unique « lea@example.test » qui n’est pas déjà enregistré
-    Quand il soumet son courriel, son code et l’acceptation de la décharge
+    Quand il soumet son courriel, son mot de passe, son code et l’acceptation de la décharge
     Et ses renseignements comprennent son nom, son téléphone, son adresse et sa date de naissance
     Et ses renseignements comprennent le nom et le téléphone du contact d’urgence et son niveau d’habileté
     Alors le randonneur est enregistré avec ces renseignements
     Et son adhésion est active
+    Et son mot de passe est traité par l’authentification
+    Et le profil, les identifiants et la consommation de l’invitation sont enregistrés dans la même transaction
 
   Scénario: Enregistrer un mineur dont le tuteur accepte la décharge
     Étant donné un membre du club âgé de 16 ans avec une invitation valide et un courriel non enregistré
     Et son tuteur légal « Camille Martin » accepte la décharge
-    Quand l’inscription est soumise avec tous les renseignements valides et le nom du tuteur
+    Quand l’inscription est soumise avec le mot de passe et tous les renseignements valides ainsi que le nom du tuteur
     Alors le randonneur est enregistré avec une adhésion active
     Et le nom « Camille Martin » est consigné comme tuteur ayant accepté la décharge
+    Et le profil, les identifiants et la consommation de l’invitation sont enregistrés dans la même transaction
 
   Scénario: Refuser un code d’invitation invalide
     Étant donné une demande contenant tous les renseignements valides et une décharge acceptée
