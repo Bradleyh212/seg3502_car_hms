@@ -334,4 +334,4 @@ ChatGPT (Codex) a été utilisé pour restructurer le brouillon, proposer des d�
 ### Bonus — Intégration continue
 
 - [Phase rouge — 99 scénarios Cucumber échouent sur les commandes `TODO()`](https://github.com/Bradleyh212/seg3502_car_hms/actions/runs/46583637729)
-- Phase verte — lien à ajouter après la réussite des tests.
+- [Phase verte — les scénarios Cucumber passent](https://github.com/Bradleyh212/seg3502_car_hms/actions/runs/46588196162)
