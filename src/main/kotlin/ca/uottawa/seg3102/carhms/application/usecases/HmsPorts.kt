@@ -108,4 +108,4 @@ interface HmsEventPublisher {
     fun publish(event: HmsEvent)
 }
 
-class CommandRejectedException(message: String) : IllegalArgumentException(message)
+open class CommandRejectedException(message: String) : IllegalArgumentException(message)

@@ -16,3 +16,7 @@ internal interface RegistrationQueries : Repository<RegistrationEntity, Registra
     fun findById_HikeIdOrderByRegisteredAtAscQueueOrderAsc(hikeId: UUID): List<RegistrationEntity>
     fun findById_HikerEmailOrderByRegisteredAtAscQueueOrderAsc(email: String): List<RegistrationEntity>
 }
+
+internal interface HikerQueries : Repository<HikerEntity, String> {
+    fun findAllByOrderByEmailAsc(): List<HikerEntity>
+}

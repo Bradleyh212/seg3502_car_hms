@@ -21,7 +21,7 @@ class CancelHikeHandler(
 
         val (hike, cancelledRegistrations) = repository.transaction {
             val current = repository.findHike(request.hikeId) ?: reject("Randonnée introuvable")
-            if (!isAdmin && !current.organizerEmail.equals(actor, true)) reject("Seul l’organisateur responsable ou un administrateur peut annuler")
+            if (!isAdmin && !current.organizerEmail.equals(actor, true)) throw AccessRejected("Seul l’organisateur responsable ou un administrateur peut annuler")
             if (!current.startsAt.toInstant().isAfter(clock.instant())) reject("Une randonnée déjà commencée ne peut pas être annulée")
             if (current.state == HikeState.CANCELLED) reject("La randonnée est déjà annulée")
             repository.saveHike(current.copy(state = HikeState.CANCELLED, cancellationReason = request.reason.trim(), changedBy = actor))
