@@ -1,0 +1,21 @@
+{
+  "spatialReference": { "wkid": 4326 },
+  "features": [
+    {
+      "attributes": {
+        "OBJECTID": 17,
+        "TRAIL_NAME": "Trail fixture",
+        "TRAIL_NAME_FR": "Sentier de vérification",
+        "HIKING": "Y",
+        "NCC_PRIVATE": "N",
+        "DIFFICULTY": "Easy / Facile",
+        "SURFACE": "Asphalt / Asphalte",
+        "SEASON": "Year-Round / Toute l'année",
+        "SECTOR": "TEST",
+        "PORTFOLIO": "Greenbelt / Ceinture de verdure",
+        "PARKING": "U"
+      },
+      "geometry": { "paths": [[[-75.781, 45.412], [-75.778, 45.418]], [[-75.774, 45.419], [-75.771, 45.420]]] }
+    }
+  ]
+}

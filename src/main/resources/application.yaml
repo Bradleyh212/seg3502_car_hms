@@ -1,4 +1,8 @@
 spring:
+  task:
+    scheduling:
+      pool:
+        size: 2
   datasource:
     url: ${CAR_HMS_DB_URL:jdbc:postgresql://localhost:${CAR_HMS_DB_PORT:5432}/${CAR_HMS_DB_NAME:car_hms}}
     username: ${CAR_HMS_DB_USER:car_hms}

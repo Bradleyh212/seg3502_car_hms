@@ -40,7 +40,7 @@ internal class NotificationOutbox(private val jdbc: JdbcTemplate) : HmsEmailGate
                where message.id = (
                  select id from notification_outbox
                  where status in ('PENDING', 'RETRY', 'SENDING') and available_at <= ? and attempts < ?
-                 order by available_at, id for update skip locked limit 1
+                 order by available_at, id limit 1 for update skip locked
                )
                returning id, recipient, subject, body, attempts""",
             { row, _ -> QueuedNotification(row.getLong(1), row.getString(2), row.getString(3), row.getString(4), row.getInt(5), lease) },

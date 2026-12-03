@@ -13,7 +13,8 @@ import { durationLabel, hikeDate, hikeTime } from '../core/time';
   template: `
     <article class="panel hike-detail">
       <div class="detail-top">
-        <span class="pill">{{ hike().trail.difficulty ? difficulties[hike().trail.difficulty] : 'Difficulté non publiée' }}</span>
+        @let difficulty = hike().trail.difficulty;
+        <span class="pill">{{ difficulty ? difficulties[difficulty] : 'Difficulté non publiée' }}</span>
         @if (member(); as hike) { <span class="pill muted">{{ hikeStates[hike.state] }}</span> }
       </div>
       <h2>{{ hike().title }}</h2>

@@ -7,6 +7,9 @@ import ca.uottawa.seg3102.carhms.application.usecases.HikeRegistrationRecord
 import ca.uottawa.seg3102.carhms.application.usecases.HmsRepository
 import ca.uottawa.seg3102.carhms.infrastructure.services.OpenMeteoWeather
 import org.springframework.context.annotation.Profile
+import org.springframework.http.HttpStatus
+import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
@@ -24,6 +27,10 @@ internal class DemoSchedulerController(
     private val repository: HmsRepository,
     private val clock: Clock,
 ) {
+    @GetMapping
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    fun available() = Unit
+
     @PostMapping("/close")
     fun close() = scheduler.closeDue()
 
@@ -37,7 +44,8 @@ internal class DemoSchedulerController(
         val organizer = "organisateur@cairn.example"
         val hiker = "randonneur@cairn.example"
         return repository.transaction {
-            val trail = repository.findTrail("DEMO-FORET") ?: error("Sentier de démonstration absent")
+            val trail = repository.trails().firstOrNull { it.id.startsWith("NCC-") && it.openOn(now.toLocalDate().plusDays(1)) }
+                ?: repository.findTrail("DEMO-FORET") ?: error("Sentier de démonstration absent")
             val closing = HikeRecord(UUID.randomUUID(), "Démo · Fermeture", "Échéance dépassée", trail.id, organizer,
                 now.plusDays(2), Duration.ofHours(2), now.minusMinutes(1), 6, changedBy = organizer)
             val reminder = HikeRecord(UUID.randomUUID(), "Démo · Rappel", "Randonnée demain", trail.id, organizer,

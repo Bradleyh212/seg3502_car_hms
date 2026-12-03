@@ -11,6 +11,7 @@ ALTER TABLE trails
 
 CREATE TABLE trail_replication (
     source text PRIMARY KEY,
+    snapshot_started_at timestamptz NOT NULL,
     last_success_at timestamptz NOT NULL,
     feature_count integer NOT NULL CHECK (feature_count > 0)
 );

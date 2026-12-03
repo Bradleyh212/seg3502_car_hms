@@ -28,9 +28,13 @@ internal class NccTrailReplica(private val jdbc: JdbcTemplate, private val mappe
     fun replace(trails: List<NccTrail>, started: Instant): NccRefresh {
         require(trails.isNotEmpty())
         jdbc.queryForObject("select 1 from pg_advisory_xact_lock(35403101)", Int::class.javaObjectType)
-        val existing = status(false)
-        if (existing.lastSuccessAt?.isAfter(started) == true) return existing
+        val previousSnapshot = jdbc.query(
+            "select snapshot_started_at from trail_replication where source = 'NCC'",
+            { rs, _ -> rs.getObject(1, OffsetDateTime::class.java).toInstant() },
+        ).firstOrNull()
+        if (previousSnapshot?.isAfter(started) == true) return status(false)
         val stamp = started.atOffset(ZoneOffset.UTC)
+        jdbc.update("update trails set allows_hiking = false where source = 'NCC'")
         jdbc.batchUpdate(
             """insert into trails (id, name, difficulty, start_location, in_capital_region, allows_hiking,
                    season_opens, season_closes, source, replicated_at, surface, published_season, sector,
@@ -42,17 +46,18 @@ internal class NccTrailReplica(private val jdbc: JdbcTemplate, private val mappe
                  parking_available = excluded.parking_available, geometry = excluded.geometry
                where trails.source = 'NCC'""",
             trails.map { trail ->
-                arrayOf("NCC-${trail.id}", trail.name ?: "Segment CCN ${trail.id}", trail.difficulty?.name,
+                arrayOf<Any?>("NCC-${trail.id}", trail.name ?: "Segment CCN ${trail.id}", trail.difficulty?.name,
                     stamp, trail.surface, trail.season, trail.sector, trail.portfolio, trail.parking,
                     trail.geography?.let(mapper::writeValueAsString))
             },
         )
-        jdbc.update("update trails set allows_hiking = false where source = 'NCC' and replicated_at < ?", stamp)
         jdbc.update(
-            """insert into trail_replication (source, last_success_at, feature_count) values ('NCC', ?, ?)
-               on conflict (source) do update set last_success_at = excluded.last_success_at, feature_count = excluded.feature_count""",
+            """insert into trail_replication (source, snapshot_started_at, last_success_at, feature_count)
+               values ('NCC', ?, clock_timestamp(), ?)
+               on conflict (source) do update set snapshot_started_at = excluded.snapshot_started_at,
+                 last_success_at = excluded.last_success_at, feature_count = excluded.feature_count""",
             stamp, trails.size,
         )
-        return NccRefresh(true, trails.size, started)
+        return status(true)
     }
 }
