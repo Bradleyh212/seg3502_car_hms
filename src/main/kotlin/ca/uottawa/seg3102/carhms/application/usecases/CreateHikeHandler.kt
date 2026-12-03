@@ -10,7 +10,7 @@ class CreateHikeHandler(
     private val repository: HmsRepository,
     private val authentication: HmsAuthentication,
     private val events: HmsEventPublisher,
-    private val clock: Clock = Clock.systemDefaultZone(),
+    private val clock: Clock = Clock.system(CAR_HMS_BUSINESS_ZONE),
 ) : CreateHike {
     override fun createHike(request: CreateHikeRequest): UUID {
         val actor = authentication.authenticatedEmail()
@@ -25,36 +25,37 @@ class CreateHikeHandler(
             Duration.between(request.registrationDeadline, request.startsAt) > Duration.ofDays(14)
         ) reject("La date limite doit précéder le début d’au plus deux semaines")
 
-        val trail = repository.findTrail(request.trailId) ?: reject("Le sentier n’existe pas dans les données CCN")
-        if (!trail.isInCapitalRegion) reject("Le sentier doit se trouver dans la région de la capitale nationale")
-        if (!trail.allowsHiking) reject("La randonnée n’est pas autorisée sur ce sentier")
-        val hikeDate = request.startsAt.toLocalDate()
-        if (hikeDate.isBefore(trail.seasonOpens) || hikeDate.isAfter(trail.seasonCloses)) {
-            reject("La date est hors de la saison d’ouverture du sentier")
-        }
-        val organizer = repository.findHiker(actor) ?: reject("Le profil de l’organisateur est introuvable")
-        val certification = organizer.organizerCertification ?: reject("La certification d’organisateur est absente")
-        if (hikeDate.isBefore(certification.issuedOn) || hikeDate.isAfter(certification.expiresOn)) {
-            reject("La certification n’est pas valide à la date de la randonnée")
-        }
-        if (certification.organizerLevel.ordinal < trail.difficulty.ordinal) {
-            reject("Le niveau d’organisateur est inférieur à la difficulté du sentier")
-        }
+        val hike = repository.transaction {
+            val trail = repository.findTrail(request.trailId) ?: reject("Le sentier n’existe pas dans les données CCN")
+            if (!trail.isInCapitalRegion) reject("Le sentier doit se trouver dans la région de la capitale nationale")
+            if (!trail.allowsHiking) reject("La randonnée n’est pas autorisée sur ce sentier")
+            val hikeDate = request.startsAt.atZoneSameInstant(CAR_HMS_BUSINESS_ZONE).toLocalDate()
+            if (hikeDate.isBefore(trail.seasonOpens) || hikeDate.isAfter(trail.seasonCloses)) {
+                reject("La date est hors de la saison d’ouverture du sentier")
+            }
+            val organizer = repository.findHiker(actor) ?: reject("Le profil de l’organisateur est introuvable")
+            val certification = organizer.organizerCertification ?: reject("La certification d’organisateur est absente")
+            if (hikeDate.isBefore(certification.issuedOn) || hikeDate.isAfter(certification.expiresOn)) {
+                reject("La certification n’est pas valide à la date de la randonnée")
+            }
+            if (certification.organizerLevel.ordinal < trail.difficulty.ordinal) {
+                reject("Le niveau d’organisateur est inférieur à la difficulté du sentier")
+            }
 
-        val hike = HikeRecord(
-            id = UUID.randomUUID(),
-            title = request.title.trim(),
-            description = request.description.trim(),
-            trailId = trail.id,
-            organizerEmail = actor,
-            startsAt = request.startsAt,
-            expectedDuration = request.expectedDuration,
-            registrationDeadline = request.registrationDeadline,
-            capacity = request.capacity,
-            state = HikeState.OPEN,
-            changedBy = actor,
-        )
-        repository.transaction { repository.saveHike(hike) }
+            HikeRecord(
+                id = UUID.randomUUID(),
+                title = request.title.trim(),
+                description = request.description.trim(),
+                trailId = trail.id,
+                organizerEmail = actor,
+                startsAt = request.startsAt,
+                expectedDuration = request.expectedDuration,
+                registrationDeadline = request.registrationDeadline,
+                capacity = request.capacity,
+                state = HikeState.OPEN,
+                changedBy = actor,
+            ).also(repository::saveHike)
+        }
         events.publish(HmsEvent("hike", hike.id.toString(), null, HikeState.OPEN.name, actor))
         return hike.id
     }

@@ -20,15 +20,21 @@ class UpdateHikerHandler(
     override fun updateHikerProfile(request: UpdateHikerProfileRequest) {
         requireTargetAccess(request.actorEmail, request.hikerEmail)
         validateDetails(request.details)
-        val current = repository.findHiker(request.hikerEmail) ?: reject("Randonneur introuvable")
-        repository.transaction { repository.saveHiker(current.copy(details = request.details)) }
+        val current = repository.transaction {
+            val current = repository.findHiker(request.hikerEmail) ?: reject("Randonneur introuvable")
+            repository.saveHiker(current.copy(details = request.details))
+            current
+        }
         events.publish(HmsEvent("hiker", current.email, "profile", "profile", request.actorEmail))
     }
 
     override fun updateMembershipStatus(request: UpdateMembershipStatusRequest) {
         requireAdministrator(request.administratorEmail)
-        val current = repository.findHiker(request.hikerEmail) ?: reject("Randonneur introuvable")
-        repository.transaction { repository.saveHiker(current.copy(membershipStatus = request.membershipStatus)) }
+        val current = repository.transaction {
+            val current = repository.findHiker(request.hikerEmail) ?: reject("Randonneur introuvable")
+            repository.saveHiker(current.copy(membershipStatus = request.membershipStatus))
+            current
+        }
         events.publish(HmsEvent("hiker", current.email, current.membershipStatus.name, request.membershipStatus.name, request.administratorEmail))
     }
 
@@ -36,11 +42,14 @@ class UpdateHikerHandler(
         requireAdministrator(request.administratorEmail)
         if (request.certificateNumber.isBlank()) reject("Le numéro du certificat est obligatoire")
         if (request.expiresOn.isBefore(request.issuedOn)) reject("La date d’expiration doit suivre la date de délivrance")
-        val current = repository.findHiker(request.hikerEmail) ?: reject("Randonneur introuvable")
         val certification = ca.uottawa.seg3102.carhms.application.dtos.results.OrganizerCertificationDetails(
             request.certificateNumber.trim(), request.issuedOn, request.expiresOn, request.organizerLevel,
         )
-        repository.transaction { repository.saveHiker(current.copy(organizerCertification = certification)) }
+        val current = repository.transaction {
+            val current = repository.findHiker(request.hikerEmail) ?: reject("Randonneur introuvable")
+            repository.saveHiker(current.copy(organizerCertification = certification))
+            current
+        }
         events.publish(HmsEvent("hiker", current.email, "non-organizer", "organizer", request.administratorEmail))
     }
 

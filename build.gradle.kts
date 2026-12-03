@@ -1,6 +1,7 @@
 plugins {
     kotlin("jvm") version "2.2.21"
     kotlin("plugin.spring") version "2.2.21"
+    kotlin("plugin.jpa") version "2.2.21"
     id("org.springframework.boot") version "3.5.16"
 }
 
@@ -19,12 +20,21 @@ kotlin {
     }
 }
 
+allOpen {
+    annotation("jakarta.persistence.Entity")
+}
+
 dependencies {
     implementation(platform(org.springframework.boot.gradle.plugin.SpringBootPlugin.BOM_COORDINATES))
-    implementation("org.springframework.boot:spring-boot-starter")
+    implementation("org.springframework.boot:spring-boot-starter-data-jpa")
+    implementation("org.flywaydb:flyway-core")
+    implementation("org.springframework.security:spring-security-crypto")
+    runtimeOnly("org.flywaydb:flyway-database-postgresql")
+    runtimeOnly("org.postgresql:postgresql")
     implementation(kotlin("reflect"))
 
     testImplementation(kotlin("test"))
+    testImplementation("org.testcontainers:postgresql")
     testImplementation("io.cucumber:cucumber-java:8.1.0")
     testImplementation("io.cucumber:cucumber-picocontainer:8.1.0")
     testImplementation("io.cucumber:cucumber-junit-platform-engine:8.1.0")

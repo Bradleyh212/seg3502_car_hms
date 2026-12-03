@@ -80,6 +80,7 @@ interface HmsRepository {
     fun findHike(id: UUID): HikeRecord?
     fun hikes(): List<HikeRecord>
     fun saveHike(hike: HikeRecord)
+    /** Oldest first, with stable ordering for equal timestamps. */
     fun registrationsForHike(hikeId: UUID): List<HikeRegistrationRecord>
     fun registrationsForHiker(email: String): List<HikeRegistrationRecord>
     fun findRegistration(hikeId: UUID, email: String): HikeRegistrationRecord?

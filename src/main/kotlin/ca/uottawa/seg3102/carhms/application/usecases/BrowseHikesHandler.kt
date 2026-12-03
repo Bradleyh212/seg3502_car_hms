@@ -6,8 +6,6 @@ import ca.uottawa.seg3102.carhms.application.dtos.queries.BrowseHikesRequest
 import ca.uottawa.seg3102.carhms.application.dtos.results.HikeSummary
 import ca.uottawa.seg3102.carhms.application.dtos.results.OrganizerSummary
 import ca.uottawa.seg3102.carhms.application.dtos.results.TrailSummary
-import java.time.Clock
-import java.time.ZoneId
 
 class BrowseHikesHandler(
     private val repository: HmsRepository,
@@ -31,7 +29,7 @@ class BrowseHikesHandler(
                 request.trailName == null || trail.name.contains(request.trailName, ignoreCase = true)
             }
             .filter { hike ->
-                request.date == null || hike.startsAt.atZoneSameInstant(OTTAWA).toLocalDate() == request.date
+                request.date == null || hike.startsAt.atZoneSameInstant(CAR_HMS_BUSINESS_ZONE).toLocalDate() == request.date
             }
             .filter { hike ->
                 request.difficulty == null || repository.findTrail(hike.trailId)?.difficulty == request.difficulty
@@ -66,8 +64,4 @@ class BrowseHikesHandler(
 
     private fun matches(skill: SkillLevel, difficulty: TrailDifficulty): Boolean =
         difficulty.ordinal <= skill.ordinal + 1
-
-    companion object {
-        private val OTTAWA: ZoneId = ZoneId.of("America/Toronto")
-    }
 }
