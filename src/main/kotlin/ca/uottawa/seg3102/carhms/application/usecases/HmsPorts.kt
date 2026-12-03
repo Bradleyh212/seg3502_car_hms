@@ -22,13 +22,25 @@ data class HikerRecord(
 data class TrailRecord(
     val id: String,
     val name: String,
-    val difficulty: ca.uottawa.seg3102.carhms.application.dtos.TrailDifficulty,
+    val difficulty: ca.uottawa.seg3102.carhms.application.dtos.TrailDifficulty?,
     val startLocation: String,
     val isInCapitalRegion: Boolean = true,
     val allowsHiking: Boolean = true,
-    val seasonOpens: java.time.LocalDate = java.time.LocalDate.of(2027, 4, 1),
-    val seasonCloses: java.time.LocalDate = java.time.LocalDate.of(2027, 11, 1),
-)
+    val seasonOpens: java.time.LocalDate? = java.time.LocalDate.of(2027, 4, 1),
+    val seasonCloses: java.time.LocalDate? = java.time.LocalDate.of(2027, 11, 1),
+    val publishedSeason: String? = null,
+    val surface: String? = null,
+    val sector: String? = null,
+    val zone: String? = null,
+    val parkingAvailable: Boolean? = null,
+) {
+    fun openOn(date: java.time.LocalDate): Boolean {
+        val opens = seasonOpens
+        val closes = seasonCloses
+        return if (opens != null && closes != null) date in opens..closes
+        else publishedSeason == "Year-Round / Toute l'année"
+    }
+}
 
 data class HikeRecord(
     val id: UUID,

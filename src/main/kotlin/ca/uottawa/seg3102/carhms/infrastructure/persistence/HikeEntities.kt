@@ -26,17 +26,24 @@ import java.util.UUID
 internal class TrailEntity(
     @Id var id: String,
     var name: String,
-    @Enumerated(EnumType.STRING) var difficulty: TrailDifficulty,
+    @Enumerated(EnumType.STRING) var difficulty: TrailDifficulty?,
     var startLocation: String,
     @Column(name = "in_capital_region") var inCapitalRegion: Boolean,
     var allowsHiking: Boolean,
-    var seasonOpens: LocalDate,
-    var seasonCloses: LocalDate,
+    var seasonOpens: LocalDate?,
+    var seasonCloses: LocalDate?,
     var source: String,
     var sourceUpdatedAt: Instant?,
     var replicatedAt: Instant,
+    var publishedSeason: String?,
+    var surface: String?,
+    var sector: String?,
+    var zone: String?,
+    var parkingAvailable: Boolean?,
 ) {
-    fun toRecord() = TrailRecord(id, name, difficulty, startLocation, inCapitalRegion, allowsHiking, seasonOpens, seasonCloses)
+    fun toRecord() = TrailRecord(id, name, difficulty, startLocation, inCapitalRegion, allowsHiking, seasonOpens, seasonCloses,
+        publishedSeason, surface, sector, zone, parkingAvailable,
+    )
 }
 
 @Entity

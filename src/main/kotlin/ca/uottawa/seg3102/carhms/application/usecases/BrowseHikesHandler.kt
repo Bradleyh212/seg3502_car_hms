@@ -45,7 +45,8 @@ class BrowseHikesHandler(
                     hikeId = hike.id,
                     title = hike.title,
                     description = hike.description,
-                    trail = TrailSummary(trail.id, trail.name, trail.difficulty, trail.startLocation),
+                    trail = TrailSummary(trail.id, trail.name, trail.difficulty, trail.startLocation,
+                        trail.publishedSeason, trail.surface, trail.sector, trail.zone, trail.parkingAvailable),
                     organizer = OrganizerSummary(
                         organizer.email,
                         organizer.details.name,
@@ -62,6 +63,6 @@ class BrowseHikesHandler(
             .toList()
     }
 
-    private fun matches(skill: SkillLevel, difficulty: TrailDifficulty): Boolean =
-        difficulty.ordinal <= skill.ordinal + 1
+    private fun matches(skill: SkillLevel, difficulty: TrailDifficulty?): Boolean =
+        difficulty != null && difficulty.ordinal <= skill.ordinal + 1
 }

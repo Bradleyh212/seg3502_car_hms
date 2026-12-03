@@ -71,7 +71,7 @@ internal data class PublicHike(
     val description: String,
     val trail: TrailSummary,
     val organizerName: String,
-    val organizerLevel: TrailDifficulty,
+    val organizerLevel: TrailDifficulty?,
     val startsAt: OffsetDateTime,
     val expectedDuration: Duration,
     val registrationDeadline: OffsetDateTime,

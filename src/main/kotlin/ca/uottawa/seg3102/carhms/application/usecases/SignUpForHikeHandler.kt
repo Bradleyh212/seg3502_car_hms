@@ -28,7 +28,7 @@ class SignUpForHikeHandler(
             val now = clock.instant().atZone(CAR_HMS_BUSINESS_ZONE).toOffsetDateTime()
             if (!now.toInstant().isBefore(hike.registrationDeadline.toInstant())) reject("La date limite d’inscription est passée")
             val trail = repository.findTrail(hike.trailId) ?: reject("Sentier introuvable")
-            if (!isEligible(hiker.details.skillLevel, trail.difficulty)) reject("La difficulté dépasse l’admissibilité du randonneur")
+            if (!trail.allowsHiking || !isEligible(hiker.details.skillLevel, trail.difficulty)) reject("La difficulté dépasse l’admissibilité du randonneur")
             val existing = repository.findRegistration(hike.id, hiker.email)
             if (existing != null && existing.status != RegistrationStatus.CANCELLED) reject("Le randonneur possède déjà une inscription active")
             val registrations = repository.registrationsForHike(hike.id)
@@ -61,8 +61,8 @@ class SignUpForHikeHandler(
         val becameFull: Boolean,
     )
 
-    private fun isEligible(skill: ca.uottawa.seg3102.carhms.application.dtos.SkillLevel, difficulty: TrailDifficulty): Boolean =
-        difficulty.ordinal <= skill.ordinal + 1
+    private fun isEligible(skill: ca.uottawa.seg3102.carhms.application.dtos.SkillLevel, difficulty: TrailDifficulty?): Boolean =
+        difficulty != null && difficulty.ordinal <= skill.ordinal + 1
 
     private fun reject(message: String): Nothing = throw CommandRejectedException(message)
 }
