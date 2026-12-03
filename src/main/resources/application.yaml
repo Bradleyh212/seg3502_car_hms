@@ -7,3 +7,20 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: validate
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: true
+      fail-on-null-for-primitives: true
+      fail-on-numbers-for-enums: true
+      adjust-dates-to-context-time-zone: false
+    serialization:
+      write-durations-as-timestamps: false
+server:
+  servlet:
+    session:
+      timeout: 30m
+      tracking-modes: cookie
+      cookie:
+        http-only: true
+        same-site: lax
+        secure: ${CAR_HMS_SECURE_COOKIES:true}

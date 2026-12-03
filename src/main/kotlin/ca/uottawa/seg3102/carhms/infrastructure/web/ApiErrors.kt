@@ -3,6 +3,7 @@ package ca.uottawa.seg3102.carhms.infrastructure.web
 import ca.uottawa.seg3102.carhms.application.usecases.AccessRejected
 import ca.uottawa.seg3102.carhms.application.usecases.CommandRejectedException
 import ca.uottawa.seg3102.carhms.application.usecases.ResourceMissing
+import ca.uottawa.seg3102.carhms.application.usecases.InvalidCredentials
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.http.converter.HttpMessageNotReadableException
@@ -16,6 +17,9 @@ internal data class ApiError(val code: String, val message: String)
 internal class ApiErrors : ResponseEntityExceptionHandler() {
     @ExceptionHandler(InvalidPayload::class)
     fun invalid(exception: InvalidPayload) = error(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", exception.message)
+
+    @ExceptionHandler(InvalidCredentials::class)
+    fun invalidCredentials() = error(HttpStatus.UNAUTHORIZED, "INVALID_CREDENTIALS", "Courriel ou mot de passe invalide")
 
     @ExceptionHandler(AccessRejected::class)
     fun forbidden() = error(HttpStatus.FORBIDDEN, "FORBIDDEN", "Cette opération n’est pas autorisée")
