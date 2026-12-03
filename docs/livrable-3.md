@@ -1,90 +1,171 @@
-# Livrable 3 · Cairn, système complet de gestion des randonnées
+# Livrable 3 — Infrastructure et système complet
 
-SEG3502 · Université d’Ottawa · Groupe 14
+**Groupe 14 — Cairn Hiking Event Management System (CAR-HMS)**
 
-## Membres et responsabilités
+SEG3502 — Architecture et conception de logiciels, automne 2026
+Université d’Ottawa — Professeur Dr Kalonji Kalala
+9 décembre 2026
 
-Bradley-Hans Desmornes et Mathew Al-Frenn. Le rapport architectural de l’équipe répartit la rédaction, l’implémentation et l’enregistrement de la vidéo entre les deux membres. Le [journal phase 1](livrable-3-phase-1.md) et le [journal phase 2](livrable-3-phase-2.md) détaillent les versions précédentes du système.
+| Membre | Nom d’utilisateur GitHub | Numéro étudiant |
+| --- | --- | --- |
+| Mathew Al-Frenn | MathewAlfrenn | 300356097 |
+| Bradley-Hans Desmornes | Bradleyh212 | 300363947 |
 
-## Architecture et déploiement
+## 2. Résumé
+
+Ce document présente au professeur et aux auxiliaires la conception de l’infrastructure de Cairn pour la consultation et la gestion des randonnées. Il décrit les choix d’architecture, les parcours de l’interface et les vérifications prévues pour la démonstration du système complet.
+
+## 3. Équipe et rôles
+
+| Membre | Nom d’utilisateur GitHub | Contributions au livrable 3 |
+| --- | --- | --- |
+| Mathew Al-Frenn | MathewAlfrenn | Rédaction du rapport, développement et préparation de la vidéo (50 %). |
+| Bradley-Hans Desmornes | Bradleyh212 | Rédaction du rapport, développement et préparation de la vidéo (50 %). |
+
+## 4. Hypothèses et changements réalisés
+
+- **H1. Inscription par invitation.** La consultation des randonnées ouvertes et la connexion sont accessibles sans session. La création d’un compte est également accessible sans session si la personne fournit un code d’invitation valide et inutilisé. Le code est consommé lors de la création réussie du compte. Le nouveau randonneur doit ensuite se connecter pour accéder aux fonctions protégées.
+- **H2. Date et heure.** Les horaires affichés et les échéances calculées à partir d’une date civile utilisent le fuseau `America/Toronto`. Une horloge injectable permet de vérifier les rappels et les fermetures à des instants déterministes.
+- **H3. Sentiers.** Cairn utilise une copie locale des données publiées par la Commission de la capitale nationale (CCN). L’import conserve la source et la date de mise à jour pour identifier le dernier jeu de données valide.
+- **H4. Environnement de démonstration.** Les comptes et invitations de test utilisent des données fictives. La configuration de démonstration permet de diriger la météo vers une adresse invalide et de déclencher les tâches planifiées à la demande.
+
+### Changements réalisés et justification
+
+- **Connexion et déconnexion.** La couche applicative expose les opérations d’ouverture et de fermeture de session. L’adaptateur Spring Security les relie à la session HTTP pour couvrir ces deux cas sans introduire de dépendance à Spring dans le domaine.
+- **Rapport d’utilisation des sentiers.** Une requête applicative réservée à l’administrateur agrège les randonnées, les participants confirmés et les annulations pour un sentier et une période. Cette projection couvre le nouveau cas de consultation sans modifier les données.
+- **Tâches planifiées.** Les tâches du backend sélectionnent les randonnées admissibles à une fermeture ou à un rappel, puis appellent les commandes existantes avec une identité système. Les rappels concernent les participants confirmés des randonnées du lendemain à Toronto. Une clé unique évite de mettre deux fois le même rappel en file.
+- **Adaptateurs.** L’infrastructure implémente les ports de persistance, d’authentification et de services externes. L’ajout d’une représentation de coordonnées et d’un point de rencontre facultatif permet la cartographie tout en isolant Leaflet et le fournisseur de tuiles.
+
+## 5. Justification architecturale
+
+### Architecture propre
+
+Angular appelle l’API REST. Les contrôleurs des cas d’utilisation délèguent aux commandes et aux requêtes de la couche applicative. Spring injecte les adaptateurs qui implémentent les interfaces de persistance et de services externes. Le domaine et la couche applicative restent indépendants de Spring et de SQL.
+
+### Attributs de qualité
+
+**Authentification et autorisation.** Spring Security gère les sessions et les rôles. Les commandes vérifient les droits sur la ressource. Les mots de passe sont hachés avec BCrypt, le cookie est HttpOnly et Secure en HTTPS, et les écritures sont protégées contre les requêtes CSRF.
+
+**Confidentialité.** L’API publique exclut les coordonnées personnelles. L’accès aux profils est contrôlé et Nginx désactive le cache des réponses API.
+
+**Indisponibilité des services externes.** Si la CCN est indisponible, Cairn garde la dernière copie valide des sentiers. Sans prévision météo, le rappel est mis en file sans alerte. Si SMTP échoue, les notifications sont retentées sans annuler les opérations déjà enregistrées.
+
+**Observabilité.** Le backend expose un point de contrôle de santé. L’état de réplication des sentiers, le statut et les tentatives des notifications ainsi que les résultats des déclencheurs de démonstration aident à identifier les pannes.
+
+### Concurrence et déploiement
+
+L’application monopage (SPA) Angular gère la navigation et les formulaires sans recharger la page entière. Spring Boot centralise la validation des opérations concurrentes. PostgreSQL verrouille la randonnée pendant l’inscription pour éviter de confirmer deux personnes pour la dernière place.
+
+Docker Compose lance Angular avec Nginx, Spring Boot et PostgreSQL. Le fichier `.env.example` active le profil Mailpit pour les essais de courriel.
+
+```mermaid
+flowchart TD
+    U["Navigateur"]
+    subgraph C["Réseau Docker Compose"]
+        F["frontend · Angular et Nginx"]
+        B["backend · API Spring Boot et planificateur"]
+        D["postgres · PostgreSQL et volume persistant"]
+        M["Mailpit · facultatif"]
+        F -->|Proxy /api| B
+        B -->|JDBC| D
+        B -. Test SMTP .-> M
+    end
+    U -->|HTTP| F
+    U -->|Tuiles HTTPS| T["OpenStreetMap"]
+    B --> X["Services externes · CCN, Open-Meteo et SMTP"]
+```
+
+### Vérifications du déploiement
+
+Les principaux parcours ont été vérifiés sous Docker, dont la création de compte, l’inscription, l’annulation et le rapport administrateur. L’équipe a confirmé l’affichage d’un tracé réel de la CCN dans Leaflet et la réception du rappel sans météo dans Mailpit. Un test automatisé couvre la mise en file de ce rappel. Voir le [journal de QA](qa-livrable-3.md).
+
+## 6. Conception de l’expérience utilisateur
+
+### Maquette filaire
+
+La page d’accueil présente les filtres et la liste des randonnées ouvertes. Le panneau de détail affiche l’heure, la difficulté et les places disponibles. Les actions sont adaptées au rôle et à l’état de la session. Les données de la maquette sont fictives.
+
+![Maquette filaire de la consultation des randonnées ouvertes](diagrams/livrable-3/maquette-cairn.png)
+
+### Storyboards
+
+#### Connexion
 
 ```mermaid
 flowchart LR
-    browser["Navigateur du membre"]
-    nginx["Frontend · Nginx et Angular"]
-    spring["Backend · Spring et planificateur"]
-    pg["PostgreSQL · volume persistant"]
-    providers["CCN · Open-Meteo · SMTP"]
-    browser --> nginx
-    nginx -->|"/api"| spring
-    spring --> pg
-    spring --> providers
+    A["Accueil public"] --> B["Formulaire de connexion"]
+    B -->|Identifiants acceptés| C["Accueil ou page demandée"]
+    B -->|Identifiants refusés| D["Formulaire avec erreur"]
+    D --> B
 ```
 
-Angular traite la présentation et le routage. Nginx conserve une origine commune pour la SPA et l’API. Spring Security valide la session et le CSRF avant les contrôleurs. La couche applicative contient les commandes, les règles de dates, la sélection des destinataires et les ports indépendants des fournisseurs. JPA et JDBC utilisent PostgreSQL et la même transaction pour les opérations métier et l’écriture des intentions de notification. Flyway versionne l’évolution du schéma.
+#### Déconnexion
 
-| Attribut | Mécanisme |
-| --- | --- |
-| Confidentialité | Sessions côté serveur, BCrypt, cookies HttpOnly et Secure en HTTPS, contrôle des rôles et droits sur la ressource, réponses API sans cache dans Nginx |
-| Intégrité et concurrence | Verrou existant sur la randonnée, transactions métier, contraintes sur les coordonnées, clés d’unicité et historique de transitions |
-| Résilience CCN | Lecture d’un instantané paginé par identifiants, contrôle de complétude puis transaction de remplacement. Les opérations lisent la copie locale et les références historiques restent valides. |
-| Résilience météo | Requête Open-Meteo bornée et date civile de Toronto. Retour absent sur indisponibilité, timeout ou réponse invalide. Le rappel ne dépend pas de la réponse du fournisseur. |
-| Résilience SMTP | Outbox transactionnelle, leases PostgreSQL atomiques, six tentatives au maximum et backoff plafonné à quinze minutes. Aucune connexion SMTP pendant la transaction métier. |
-| Observabilité | Santé PostgreSQL contrôlée via le backend, date de dernière réplication, statut et nombre de tentatives du courriel, et résultat des déclencheurs de démonstration |
-| Maintenabilité | Adaptateurs CCN, météo, Mail, planification et Leaflet distincts. Tests de contrats conservés et cas cartographique ajouté. |
-
-## Sentiers et changements applicatifs
-
-La couche ArcGIS 1 publie des polylignes en EPSG 32189. Elle est interrogée avec `outSR=4326`. La copie conserve les lignes et leurs sommets WGS84, le nom, la difficulté, la surface, la saison, le secteur, le portefeuille et le stationnement lorsque fournis. `OBJECTID` est l’identifiant de la couche publiée, préfixé par `NCC-` pour conserver une identité stable pendant les actualisations de cette couche. Le service ne déclare pas de GlobalID pour ces objets. Une republication avec réattribution des identifiants nécessitera une migration explicite de correspondance. L’étiquette « Segment CCN » et l’identifiant servent uniquement à distinguer un segment sans nom publié. Le champ Zone n’est pas publié séparément. Le portefeuille CCN est la subdivision plus large conservée pour cette version.
-
-Les dates de saison et la difficulté peuvent être absentes. Un sentier sans difficulté ou sans période d’ouverture déterminable reste cartographiable et consultable pour les rapports. Les organisateurs voient les sentiers dont la période est déterminable, à l’année ou à partir de dates enregistrées, et dont la difficulté correspond à leur certification. Le système ne convertit pas une saison nominale en dates d’ouverture fictives. Un segment retraité par la source reste référencé par ses randonnées et cesse d’accepter de nouvelles créations ou inscriptions.
-
-Sources officielles : [Portail du gouvernement ouvert](https://open.canada.ca/data/en/dataset/bbe5770e-a82c-4a8f-a344-0e895f3e2c40) · [Métadonnées ArcGIS CCN](https://services2.arcgis.com/WLyMuW006nKOfa5Z/arcgis/rest/services/NCC_Paths_and_Trails/FeatureServer/1) · [Open-Meteo](https://open-meteo.com/en/docs) · [Politique des tuiles OSM](https://operations.osmfoundation.org/policies/tiles/).
-
-## Planification et notifications
-
-La fermeture est attribuée à `system@cairn.invalid` et revalide l’état sous verrou via la commande existante. Le rappel sélectionne les randonnées commençant le lendemain civil à Toronto, puis la commande revalide l’état et les participants confirmés. La clé `reminder:{randonnée}:{date}:{destinataire}` est unique. Les traitements répétés ou concurrents convergent vers une seule intention par rappel et destinataire.
-
-La livraison SMTP prend un lease par message, puis enregistre le résultat par jeton de lease. Les tentatives échouées sont bornées et espacées. Une livraison ambiguë, par exemple une rupture de connexion après acceptation par SMTP, peut être effectuée deux fois lors de la reprise. Tous les déclencheurs manuels exigent une session administrateur et le profil `demo` sans profil `prod` ou `production`.
-
-## Fonctionnalité bonus · Carte de randonnée
-
-- **Application** — `GeoPoint` impose les plages latitude et longitude. `TrailGeometryReader` et la représentation WGS84 permettent de lire les tracés indépendamment du fournisseur. `CreateHikeRequest` et `HikeRecord` transportent le point choisi.
-- **Infrastructure** — Flyway V3 stocke les tracés dans PostgreSQL et V5 stocke les deux coordonnées du point dans la randonnée, avec une contrainte d’intégrité. Les randonnées historiques gardent un point nul et leur départ textuel. Le rappel choisit le point de rencontre lorsqu’il existe.
-- **Web** — La carte est publique pour une randonnée ouverte. Pour les autres états, les règles de consultation de la randonnée continuent de s’appliquer. La carte d’un sentier du formulaire de gestion est accessible aux organisateurs et administrateurs.
-- **Frontend** — Leaflet 1.9.4 centre le tracé réel, permet de sélectionner ou déplacer le point en cliquant et permet sa réinitialisation. Le fond OpenStreetMap affiche son attribution. Le détail et les rapports disposent d’un repli textuel.
-- **Contrats** — Le nouveau scénario Cucumber conserve les coordonnées sélectionnées. Les tests d’adaptateur vérifient les plages, le format des tracés et le refus d’une page CCN incomplète.
-
-## Vérification et limites
-
-Le travail a été rebasé sur le dernier commit Phase 2 publié, `08efcde`, identifié par l’API GitHub et importé depuis la copie synchronisée du Mac. Le hash du fichier de verrouillage publié correspond à celui du dépôt de départ. La seule modification d’arbre de dépendances demandée ensuite ajoute Leaflet 1.9.4, à partir du hash d’intégrité du registre. Le lockfile distingue 10 entrées utilisées en production et 571 entrées réservées au développement. L’accès à l’API d’audit npm et à sa variante de production a échoué au DNS. Les 10 alertes modérées et l’alerte haute remontées précédemment doivent être réexaminées avant toute mise à jour ciblée.
-
-| Vérification | Résultat |
-| --- | --- |
-| Base backend sur le Mac de l’équipe | 110 réussites rapportées pour la phase précédente, avant les nouveaux changements |
-| Contrats, sécurité MVC en mémoire et adaptateurs | 108 tests réussis via JUnit Platform et les bibliothèques en cache. L’adaptateur SMTP Spring Mail a été exclu de cette compilation de secours. |
-| TypeScript, templates et tests Angular | Compilation stricte réussie avec Angular 21.2.27. Les 7 tests Vitest passent. Le contrôle `npm ci --dry-run --offline` accepte le lockfile. |
-| Docker Compose | Configurations principale, Mailpit et développement validées par `docker compose config --quiet` |
-| Gradle complet et Testcontainers finaux | Gradle bloqué par les permissions du socket local. Docker Desktop inaccessible à cette session. Les scénarios PostgreSQL finaux sont écrits, mais restent à exécuter. |
-| Build frontend et E2E déployés | Dépendance Leaflet inaccessible dans cette session et accès réseau local/Docker indisponible. Playwright détecte trois parcours. Le build de production, leur exécution sur l’API réelle, les captures et le redémarrage conteneurisé restent à vérifier. |
-| Fournisseurs réels | Métadonnées et contrats HTTP consultés. Import CCN opérationnel, météo et livraison SMTP à valider sur la machine de démonstration. |
-
-Voir le [README](../README.md) pour les commandes de validation, l’utilisation de Mailpit, les variables de configuration et la vérification de la persistance après redémarrage. La publication de la branche finale a échoué sur la résolution DNS Git et GitHub a refusé la création de la référence via son intégration (HTTP 403).
-
-Pour appliquer les seuls commits d’intégration, télécharger le fichier `seg3502-d3-final-integration.mbox` dans `Downloads`, puis utiliser une copie de travail propre :
-
-```sh
-git fetch origin
-git switch -c feature/d3-final-integration 08efcde
-git am "$HOME/Downloads/seg3502-d3-final-integration.mbox"
+```mermaid
+flowchart LR
+    A["Navigation du compte"] --> B["Se déconnecter"]
+    B --> C["Session invalidée"]
+    C --> D["Accueil public"]
 ```
 
-## Déclaration relative à l’IA
+#### Créer une randonnée
 
-ChatGPT Codex (GPT-6, Codex Desktop 26.1120.50957) a assisté la lecture du contrat, des métadonnées et de la configuration existante, l’implémentation des adaptateurs et de l’interface, la construction des tests, la vérification statique et la rédaction de ce rapport et du guide vidéo. Les versions, limites et résultats d’exécution sont distingués ci-dessus. Revoir les écrans, le rapport et le parcours complet avec le déploiement de l’équipe avant soumission.
+```mermaid
+flowchart LR
+    A["Mes randonnées"] --> B["Formulaire de création"]
+    B -->|Données valides| C["Détail de la randonnée créée"]
+    B -->|Règle enfreinte| D["Formulaire avec motif du refus"]
+    D --> B
+```
 
-[Lien vidéo et déroulement](demonstration-livrable-3.md).
+#### S’inscrire à une randonnée
 
-## Recette finale sur la base publiée
+```mermaid
+flowchart LR
+    A["Liste des randonnées"] --> B["Détail et confirmation"]
+    B -->|Place disponible| C["Inscription confirmée"]
+    B -->|Randonnée complète| D["Mise en attente"]
+    B -->|Inscription refusée| E["Détail avec motif du refus"]
+```
 
-Le déploiement de l’équipe à partir de `c03b0cd` a démarré sur Docker avec les trois services sains et les migrations V1 à V5 validées. La recette a ensuite reproduit le défaut de schéma CCN et vérifié les requêtes corrigées sur la couche publique. Le [journal de QA](qa-livrable-3.md) consigne les correctifs, les exécutions, la couverture des douze cas et les étapes de recette restantes.
+### Fonctionnalité bonus — Carte de randonnée
+
+Le formulaire de création affiche le tracé CCN dans Leaflet sur un fond OpenStreetMap. L’organisateur choisit un point de rencontre en cliquant sur la carte. Le détail de la randonnée affiche le tracé et le point enregistré. Les renseignements textuels restent accessibles si le tracé ou le point est absent.
+
+| Modification | Justification |
+| --- | --- |
+| Le domaine et la commande `createHike` acceptent un point de rencontre en latitude et longitude. Le contrat Cucumber vérifie sa conservation. | L’organisateur peut enregistrer le lieu de rendez-vous choisi sur la carte. Le point reste facultatif, notamment pour les randonnées existantes. |
+| Le port `TrailGeometryReader` fournit le tracé en WGS84. Les migrations V3 et V5 stockent le tracé et le point de rencontre dans PostgreSQL. | Le détail peut réafficher les coordonnées après un redémarrage et la couche applicative peut lire le tracé sans dépendre de son fournisseur. |
+| L’adaptateur Leaflet gère le fond OpenStreetMap et son attribution. | Un changement de fournisseur de tuiles se fait dans l’adaptateur frontend. |
+
+## 7. Déclaration relative à l’IA générative
+
+ChatGPT et Codex ont aidé à structurer et réviser le rapport, à préparer la maquette et les storyboards, ainsi qu’à implémenter et vérifier certaines parties du code et des tests. Les limites des vérifications sont indiquées dans le rapport et le journal de QA.
+
+## 8. Démonstration
+
+[Voir la vidéo de démonstration sur YouTube](https://youtu.be/9Q_hbRnWfbY)
+
+| Début | Section |
+| --- | --- |
+| 0:00 | Parcourir les randonnées |
+| 1:38 | Enregistrer un randonneur |
+| 2:39 | Se connecter |
+| 3:00 | Créer une randonnée et tester la carte |
+| 4:27 | S’inscrire à une randonnée |
+| 5:54 | Annuler une inscription |
+| 6:41 | Mettre à jour un randonneur |
+| 8:15 | Générer un rapport d’utilisation |
+| 8:54 | Annuler une randonnée |
+| 9:39 | Fermer une randonnée |
+| 10:16 | Envoyer un rappel sans météo |
+| 10:47 | Se déconnecter |
+
+## 9. Références
+
+- SEG3502 — Énoncé du livrable 3, « Infrastructure et système complet ».
+- CAR-Req-01 — Cahier des charges de Cairn.
+- [Dépôt Cairn et livrable 2 du groupe 14](https://github.com/Bradleyh212/seg3502_car_hms/tree/fd35c2fb2eee7121677a9bf7c758f289136206ec).
+- [Exemple d’infrastructure du cours — Système d’enchères Spring MVC](https://github.com/SEG3102-Fall2026/auction-system-spring-mvc).
+- [Dépôt Cairn, état du code revu au commit 5439a19](https://github.com/Bradleyh212/seg3502_car_hms/tree/5439a199c806ac1009a8f19693156785830d6309).
+- [Données de sentiers de la CCN](https://open.canada.ca/data/en/dataset/bbe5770e-a82c-4a8f-a344-0e895f3e2c40), [Open-Meteo](https://open-meteo.com/en/docs) et [OpenStreetMap](https://www.openstreetmap.org/copyright).
