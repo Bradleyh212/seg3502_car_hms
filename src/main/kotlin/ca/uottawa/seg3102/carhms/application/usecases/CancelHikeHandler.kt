@@ -9,7 +9,7 @@ class CancelHikeHandler(
     private val authentication: HmsAuthentication,
     private val email: HmsEmailGateway,
     private val events: HmsEventPublisher,
-    private val clock: Clock = Clock.systemDefaultZone(),
+    private val clock: Clock = Clock.system(CAR_HMS_BUSINESS_ZONE),
 ) : CancelHike {
     override fun cancelHike(request: CancelHikeRequest) {
         val actor = authentication.authenticatedEmail()
@@ -19,13 +19,11 @@ class CancelHikeHandler(
         ) reject("L’annulation exige l’organisateur authentifié ou un administrateur")
         if (request.reason.isBlank()) reject("Un motif d’annulation est obligatoire")
 
-        val hike = repository.findHike(request.hikeId) ?: reject("Randonnée introuvable")
-        if (!isAdmin && !hike.organizerEmail.equals(actor, true)) reject("Seul l’organisateur responsable ou un administrateur peut annuler")
-        if (!hike.startsAt.toInstant().isAfter(clock.instant())) reject("Une randonnée déjà commencée ne peut pas être annulée")
-        if (hike.state == HikeState.CANCELLED) reject("La randonnée est déjà annulée")
-
-        val cancelledRegistrations = repository.transaction {
+        val (hike, cancelledRegistrations) = repository.transaction {
             val current = repository.findHike(request.hikeId) ?: reject("Randonnée introuvable")
+            if (!isAdmin && !current.organizerEmail.equals(actor, true)) reject("Seul l’organisateur responsable ou un administrateur peut annuler")
+            if (!current.startsAt.toInstant().isAfter(clock.instant())) reject("Une randonnée déjà commencée ne peut pas être annulée")
+            if (current.state == HikeState.CANCELLED) reject("La randonnée est déjà annulée")
             repository.saveHike(current.copy(state = HikeState.CANCELLED, cancellationReason = request.reason.trim(), changedBy = actor))
             val changed = repository.registrationsForHike(request.hikeId).filter {
                 it.status == RegistrationStatus.CONFIRMED || it.status == RegistrationStatus.WAITLISTED
@@ -33,7 +31,7 @@ class CancelHikeHandler(
             changed.forEach { registration ->
                 repository.saveRegistration(registration.copy(status = RegistrationStatus.CANCELLED, changedBy = actor))
             }
-            changed
+            current to changed
         }
         cancelledRegistrations.forEach { registration ->
             email.send(
