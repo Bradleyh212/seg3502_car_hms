@@ -84,3 +84,7 @@ git am "$HOME/Downloads/seg3502-d3-final-integration.mbox"
 ChatGPT Codex (GPT-6, Codex Desktop 26.1120.50957) a assisté la lecture du contrat, des métadonnées et de la configuration existante, l’implémentation des adaptateurs et de l’interface, la construction des tests, la vérification statique et la rédaction de ce rapport et du guide vidéo. Les versions, limites et résultats d’exécution sont distingués ci-dessus. Revoir les écrans, le rapport et le parcours complet avec le déploiement de l’équipe avant soumission.
 
 [Lien vidéo et déroulement](demonstration-livrable-3.md).
+
+## Recette finale sur la base publiée
+
+Le déploiement de l’équipe à partir de `c03b0cd` a démarré sur Docker avec les trois services sains et les migrations V1 à V5 validées. La recette a ensuite reproduit le défaut de schéma CCN et vérifié les requêtes corrigées sur la couche publique. Le [journal de QA](qa-livrable-3.md) consigne les correctifs, les exécutions, la couverture des douze cas et les étapes de recette restantes.
