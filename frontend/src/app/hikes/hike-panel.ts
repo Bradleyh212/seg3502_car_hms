@@ -22,7 +22,7 @@ import { durationLabel, hikeDate, hikeTime } from '../core/time';
       <dl class="detail-facts">
         <div><dt>Quand</dt><dd>{{ hikeDate(hike().startsAt) }} · {{ hikeTime(hike().startsAt) }}</dd></div>
         <div><dt>Sentier</dt><dd>{{ hike().trail.name }}</dd></div>
-        <div><dt>Point de départ</dt><dd>{{ hike().trail.startLocation || "Voir le point de rencontre sur la carte" }}</dd></div>
+        @if (hike().trail.startLocation) { <div><dt>Point de départ</dt><dd>{{ hike().trail.startLocation }}</dd></div> }
         @if (hike().trail.surface; as surface) { <div><dt>Surface</dt><dd>{{ surface }}</dd></div> }
         @if (hike().trail.publishedSeason; as season) { <div><dt>Saison CCN</dt><dd>{{ season }}</dd></div> }
         @if (hike().trail.parkingAvailable === true) { <div><dt>Stationnement</dt><dd>Disponible</dd></div> }
@@ -35,7 +35,8 @@ import { durationLabel, hikeDate, hikeTime } from '../core/time';
       @if (map.data(); as route) {
         @if (route.geography || route.meetingPoint) {
           <cairn-trail-map [name]="hike().trail.name" [geography]="route.geography" [point]="route.meetingPoint" />
-        } @else { <p class="hint">Tracé ou point de rencontre indisponible.</p> }
+        } @else { <p class="hint">Tracé indisponible.</p> }
+        @if (!route.meetingPoint) { <p class="hint">Aucun point de rencontre indiqué.</p> }
       } @else if (map.error()) { <p class="hint">La carte est indisponible.</p> }
       @if (member(); as hike) {
         @if (hike.myRegistration && hike.myRegistration !== 'CANCELLED') {

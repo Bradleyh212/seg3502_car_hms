@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { civilDate } from '../src/app/core/time';
+import type { Hike, HikeMap, Trail } from '../src/app/core/models';
 
 const password = process.env['CAR_HMS_DEMO_PASSWORD'] ?? '';
 const invitation = process.env['CAR_HMS_E2E_INVITATION'] ?? 'CAIRN-DEMO-001';
@@ -22,6 +23,22 @@ async function csrfHeaders(page: Page) {
   return { 'X-XSRF-TOKEN': csrf.value };
 }
 
+async function selectEasyCcnTrail(page: Page, date: string) {
+  const response = await page.request.get('/api/manage/trails', { params: { date } });
+  expect(response.ok()).toBe(true);
+  const trails: Trail[] = await response.json();
+  for (const trail of trails) {
+    if (!trail.trailId.startsWith('NCC-') || trail.difficulty !== 'EASY') continue;
+    const mapResponse = await page.request.get(`/api/manage/trails/${encodeURIComponent(trail.trailId)}/geometry`);
+    expect(mapResponse.ok()).toBe(true);
+    const map: HikeMap = await mapResponse.json();
+    if (!map.geography?.lines.length) continue;
+    await page.getByLabel('Sentier').selectOption(trail.trailId);
+    return trail;
+  }
+  throw new Error('Aucun sentier CCN facile et admissible avec tracé.');
+}
+
 async function logout(page: Page) {
   await page.getByRole('button', { name: 'Se déconnecter' }).click();
   await expect(page.getByRole('link', { name: 'Se connecter', exact: true })).toBeVisible();
@@ -30,19 +47,23 @@ async function logout(page: Page) {
 test('consultation publique, filtres, détails et redirection de session', async ({ page }, info) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Randonnées ouvertes' })).toBeVisible();
-  await expect(page.getByRole('button', { name: /Randonnée en forêt/ })).toBeVisible();
-  await page.getByLabel('Sentier', { exact: true }).fill('forêt');
+  const publicHikes: Hike[] = await (await page.request.get('/api/hikes')).json();
+  const selected = publicHikes.find(hike => hike.trail.trailId.startsWith('NCC-'));
+  if (!selected) throw new Error('Aucune randonnée publique sur un sentier CCN.');
+  const card = page.getByRole('button').filter({ has: page.getByText(selected.title, { exact: true }) }).first();
+  await expect(card).toBeVisible();
+  await page.getByLabel('Sentier', { exact: true }).fill('QA-sentier-inexistant');
   await page.getByRole('button', { name: 'Filtrer', exact: true }).click();
-  await expect(page.getByRole('button', { name: /Sortie au bord de la rivière/ })).toHaveCount(0);
-  await page.getByRole('button', { name: /Randonnée en forêt/ }).click();
-  await expect(page.getByRole('heading', { name: 'Randonnée en forêt' })).toBeVisible();
+  await expect(card).toHaveCount(0);
+  await page.getByRole('button', { name: 'Réinitialiser', exact: true }).click();
+  await card.click();
+  await expect(page.getByRole('heading', { name: selected.title })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Se connecter pour s’inscrire' })).toBeVisible();
   await page.screenshot({ path: info.outputPath('cairn-accueil.png'), fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.screenshot({ path: info.outputPath('cairn-mobile.png'), fullPage: true });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
   expect((await page.request.get('/api/admin/trails')).status()).toBe(401);
-  const publicHikes = await (await page.request.get('/api/hikes')).json();
   expect(JSON.stringify(publicHikes)).not.toMatch(/"(email|password|phoneNumber|homeAddress|emergencyContact|dateOfBirth)"\s*:/i);
   await page.goto('/mes-inscriptions');
   await expect(page).toHaveURL(/\/connexion\?retour=/);
@@ -112,11 +133,11 @@ test('invitation, sessions, randonnée, liste d’attente, administration et rap
   await page.getByLabel('Description').fill('Parcours de vérification du club');
   await page.getByLabel('Départ').fill(`${date}T10:00`);
   await page.getByLabel('Date limite d’inscription').fill(`${deadline}T17:00`);
-  await expect(page.getByLabel('Sentier').locator('option[value="DEMO-FORET"]')).toBeAttached();
-  await page.getByLabel('Sentier').selectOption('DEMO-FORET');
+  const trail = await selectEasyCcnTrail(page, date);
   await page.getByLabel('Capacité').fill('1');
   await page.getByRole('button', { name: 'Publier la randonnée' }).click();
   await expect(page.getByRole('heading', { name: title })).toBeVisible();
+  await expect(page.getByText('Aucun point de rencontre indiqué.')).toBeVisible();
   const details = new URL(page.url()).pathname;
   await logout(page);
 
@@ -170,11 +191,11 @@ test('invitation, sessions, randonnée, liste d’attente, administration et rap
   await expect(hike.getByText('Annulée', { exact: true })).toBeVisible();
 
   await page.goto('/administration/rapports');
-  await page.getByLabel('Sentier').selectOption('DEMO-FORET');
+  await page.getByLabel('Sentier').selectOption(trail.trailId);
   await page.getByLabel('Date de début').fill(date);
   await page.getByLabel('Date de fin').fill(date);
   await page.getByRole('button', { name: 'Générer le rapport' }).click();
-  await expect(page.getByRole('heading', { name: 'Boucle de la forêt' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: trail.name })).toBeVisible();
   await expect(page.getByText('Randonnées annulées', { exact: true })).toBeVisible();
   await logout(page);
 });
@@ -230,7 +251,9 @@ test('actualisation CCN et création sur un tracé réel avec point de rencontre
   await page.getByLabel('Description').fill('Vérification isolée du tracé et du point de rencontre.');
   await page.getByLabel('Départ').fill(`${start}T10:00`);
   await page.getByLabel('Date limite d’inscription').fill(`${deadline}T17:00`);
-  await page.getByLabel('Sentier').selectOption('NCC-1');
+  await selectEasyCcnTrail(page, start);
+  await expect(page.getByRole('group', { name: 'Point de rencontre (facultatif)' })).toBeVisible();
+  await expect(page.getByText('Aucun point de rencontre sélectionné.')).toBeVisible();
   await page.getByLabel('Capacité').fill('0');
   await expect(publish).toBeDisabled();
   await page.getByLabel('Capacité').fill('2');
@@ -252,8 +275,9 @@ test('actualisation CCN et création sur un tracé réel avec point de rencontre
   const firstPoint = await coordinates.innerText();
   await map.click({ position: { x: 150, y: 130 } });
   await expect(coordinates).not.toHaveText(firstPoint);
-  await page.getByRole('button', { name: 'Réinitialiser le point' }).click();
+  await page.getByRole('button', { name: 'Retirer le point' }).click();
   await expect(coordinates).toHaveCount(0);
+  await expect(page.getByText('Aucun point de rencontre sélectionné.')).toBeVisible();
   await map.click({ position: { x: 150, y: 130 } });
   const selected = await coordinates.innerText();
   await info.attach('cairn-organisateur.png', { body: await page.screenshot({ fullPage: true }), contentType: 'image/png' });
@@ -266,8 +290,12 @@ test('actualisation CCN et création sur un tracé réel avec point de rencontre
   expect(response.status()).toBe(200);
   const persisted = await response.json();
   expect(persisted.geography.lines.length).toBeGreaterThan(0);
-  expect(persisted.meetingPoint.latitude).toBeGreaterThan(45);
-  expect(persisted.meetingPoint.longitude).toBeLessThan(-75);
+  const { latitude, longitude } = persisted.meetingPoint;
+  expect(latitude).toBeGreaterThanOrEqual(-90);
+  expect(latitude).toBeLessThanOrEqual(90);
+  expect(longitude).toBeGreaterThanOrEqual(-180);
+  expect(longitude).toBeLessThanOrEqual(180);
+  expect(selected).toContain(`${latitude.toFixed(5)}, ${longitude.toFixed(5)}`);
   await page.reload();
   await expect(coordinates).toHaveText(selected);
   await info.attach('cairn-point-enregistre.png', { body: await page.screenshot({ fullPage: true }), contentType: 'image/png' });
