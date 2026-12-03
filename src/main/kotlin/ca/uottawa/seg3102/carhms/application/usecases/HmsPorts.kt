@@ -114,6 +114,7 @@ interface HmsEmailGateway {
 interface HmsWeatherGateway {
     /** Returns a short forecast description, or null when the external service is unavailable. */
     fun forecast(trailId: String, date: java.time.LocalDate): String?
+    fun forecast(trailId: String, date: java.time.LocalDate, location: GeoPoint?): String? = forecast(trailId, date)
 }
 
 interface HmsEventPublisher {

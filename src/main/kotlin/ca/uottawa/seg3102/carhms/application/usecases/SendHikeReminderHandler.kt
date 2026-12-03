@@ -25,7 +25,7 @@ class SendHikeReminderHandler(
         if (ChronoUnit.DAYS.between(today, hikeDate) != 1L) return
         val trail = repository.findTrail(hike.trailId) ?: throw CommandRejectedException("Sentier introuvable")
         val forecast = weather.forecast(trail.id, hikeDate)
-        val warning = forecast?.takeIf { it.contains("pluie", true) || it.contains("neige", true) }
+        val warning = forecast?.takeIf { listOf("pluie", "neige", "orage", "rafales").any { hazard -> it.contains(hazard, ignoreCase = true) } }
             ?.let { " Avertissement météo : $it." }.orEmpty()
         val body = "Randonnée le ${hikeDate} à ${localStart.toLocalTime()}, sentier ${trail.name}, départ : ${trail.startLocation}.$warning"
         repository.registrationsForHike(hike.id)
