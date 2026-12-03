@@ -67,3 +67,7 @@ Le démarrage fournit un encodeur BCrypt utilisable par le futur adaptateur de s
 `PostgresInfrastructureTest` couvre le démarrage et le redémarrage du contexte Spring, la reconstruction des records et l’historique, la restauration des écritures et de l’historique après rollback, le rejet du texte clair par la base, la concurrence sur les invitations et les courriels, la capacité, la promotion, et la relecture d’une annulation après attente du verrou. Les tests existants n’ont pas été désactivés.
 
 ChatGPT Codex (GPT-6, application Codex Desktop 26.1120.50957) a assisté l’audit, l’implémentation Kotlin/JPA et SQL, l’ajustement des transactions, les tests et la documentation. Les vérifications réalisées et les vérifications bloquées figurent ci-dessus. L’équipe doit relire cette déclaration avec le rapport final du livrable 3.
+
+## Validation après publication
+
+Les rapports XML de la branche publiée confirment 107 tests réussis, dont six sur un PostgreSQL 16.16 démarré par Testcontainers. Les résultats des essais de la phase 2 sont documentés dans le [journal API et sessions](livrable-3-phase-2.md).
