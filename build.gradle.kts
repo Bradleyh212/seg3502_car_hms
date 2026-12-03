@@ -36,6 +36,7 @@ dependencies {
     implementation(kotlin("reflect"))
 
     testImplementation(kotlin("test"))
+    testImplementation("org.springframework.boot:spring-boot-starter-test")
     testImplementation("org.testcontainers:postgresql")
     testImplementation("io.cucumber:cucumber-java:8.1.0")
     testImplementation("io.cucumber:cucumber-picocontainer:8.1.0")
