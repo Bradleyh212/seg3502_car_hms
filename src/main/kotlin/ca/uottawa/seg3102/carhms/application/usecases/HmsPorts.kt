@@ -55,6 +55,7 @@ data class HikeRecord(
     val state: HikeState = HikeState.OPEN,
     val cancellationReason: String? = null,
     val changedBy: String? = null,
+    val meetingPoint: GeoPoint? = null,
 )
 
 data class HikeRegistrationRecord(

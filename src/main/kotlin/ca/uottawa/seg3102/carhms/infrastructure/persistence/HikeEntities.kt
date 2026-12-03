@@ -2,6 +2,7 @@ package ca.uottawa.seg3102.carhms.infrastructure.persistence
 
 import ca.uottawa.seg3102.carhms.application.dtos.RegistrationStatus
 import ca.uottawa.seg3102.carhms.application.dtos.TrailDifficulty
+import ca.uottawa.seg3102.carhms.application.usecases.GeoPoint
 import ca.uottawa.seg3102.carhms.application.usecases.HikeRecord
 import ca.uottawa.seg3102.carhms.application.usecases.HikeRegistrationRecord
 import ca.uottawa.seg3102.carhms.application.usecases.HikeState
@@ -64,6 +65,8 @@ internal class HikeEntity(
     @Enumerated(EnumType.STRING) var state: HikeState,
     var cancellationReason: String?,
     var changedBy: String?,
+    var meetingLatitude: Double?,
+    var meetingLongitude: Double?,
 ) {
     constructor(hike: HikeRecord) : this(
         hike.id, hike.title, hike.description, hike.trailId, hike.organizerEmail.lowercase(),
@@ -71,6 +74,7 @@ internal class HikeEntity(
         hike.expectedDuration.seconds, hike.expectedDuration.nano,
         hike.registrationDeadline.toInstant(), hike.registrationDeadline.offset.totalSeconds,
         hike.capacity, hike.state, hike.cancellationReason, hike.changedBy,
+        hike.meetingPoint?.latitude, hike.meetingPoint?.longitude,
     )
 
     fun toRecord() = HikeRecord(
@@ -78,6 +82,7 @@ internal class HikeEntity(
         Duration.ofSeconds(durationSeconds, durationNanos.toLong()),
         registrationDeadline.atOffset(ZoneOffset.ofTotalSeconds(deadlineOffsetSeconds)),
         capacity, state, cancellationReason, changedBy,
+        meetingLatitude?.let { GeoPoint(it, checkNotNull(meetingLongitude)) },
     )
 }
 

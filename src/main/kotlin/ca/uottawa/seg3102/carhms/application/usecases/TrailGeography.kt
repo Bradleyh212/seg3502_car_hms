@@ -15,3 +15,22 @@ data class TrailGeography(val lines: List<List<GeoPoint>>) {
 interface TrailGeometryReader {
     fun geometry(trailId: String): TrailGeography?
 }
+
+data class HikeMap(val geography: TrailGeography?, val meetingPoint: GeoPoint?)
+
+class TrailMaps(
+    private val repository: HmsRepository,
+    private val access: WebQueries,
+    private val reader: TrailGeometryReader,
+) {
+    fun forHike(id: java.util.UUID): HikeMap {
+        val hike = repository.findHike(id) ?: throw ResourceMissing()
+        if (hike.state != HikeState.OPEN) access.hikeDetails(id)
+        return HikeMap(reader.geometry(hike.trailId), hike.meetingPoint)
+    }
+
+    fun forTrail(id: String): HikeMap {
+        if (repository.findTrail(id) == null) throw ResourceMissing()
+        return HikeMap(reader.geometry(id), null)
+    }
+}

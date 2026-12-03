@@ -72,3 +72,20 @@ Scénario: Créer une randonnée avec des informations valides
     Étant donné un visiteur non authentifié
     Quand il soumet une demande en fournissant le courriel d’un organisateur
     Alors la création est refusée et aucune randonnée n’est créée
+
+  Scénario: Enregistrer le point de rencontre sélectionné sur la carte
+    Étant donné un organisateur authentifié dont la certification est valide à la date prévue
+    Et son niveau permet de diriger un sentier CCN de difficulté modérée
+    Et le sentier « CCN-A » est réel, situé dans la région de la capitale nationale et autorise la randonnée
+    Et ce sentier est ouvert le 10 juin 2027
+    Quand l’organisateur soumet sa propre identité et les informations suivantes
+      | champ                | valeur                    |
+      | title                | Sortie avec carte          |
+      | trailId              | CCN-A                     |
+      | startsAt             | 2027-06-10T09:00:00-04:00 |
+      | registrationDeadline | 2027-06-09T18:00:00-04:00 |
+      | capacity             | 10                        |
+      | latitude             | 45.489                    |
+      | longitude            | -75.812                   |
+    Alors une randonnée est enregistrée avec les informations soumises et un nouvel identifiant unique
+    Et le point de rencontre sélectionné est conservé avec la randonnée

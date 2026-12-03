@@ -6,7 +6,7 @@ export type RegistrationStatus = 'CONFIRMED' | 'WAITLISTED' | 'CANCELLED';
 export type HikeState = 'OPEN' | 'FULL' | 'CLOSED' | 'CANCELLED';
 
 export interface SessionAccount { email: string; roles: Role[] }
-export interface Trail { trailId: string; name: string; difficulty: Difficulty; startLocation: string }
+export interface Trail { trailId: string; name: string; difficulty: Difficulty | null; startLocation: string }
 export interface Hike {
   hikeId: string;
   title: string;
@@ -65,10 +65,17 @@ export interface NewAccount {
   legalGuardianName: string | null;
   details: ProfileDetails;
 }
+export interface GeoPoint { latitude: number; longitude: number }
+export interface TrailGeography { lines: GeoPoint[][] }
+export interface HikeMap { geography: TrailGeography | null; meetingPoint: GeoPoint | null }
+export interface SchedulerRun { processed: number; failed: number }
+export interface TrailRefresh { count: number; updated: boolean; lastSuccessAt: string | null }
+
 export interface NewHike {
   title: string;
   description: string;
   trailId: string;
+  meetingPoint?: GeoPoint;
   startsAt: string;
   expectedDuration: string;
   registrationDeadline: string;

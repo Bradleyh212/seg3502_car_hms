@@ -8,6 +8,7 @@ import ca.uottawa.seg3102.carhms.application.dtos.queries.EmergencyContact
 import ca.uottawa.seg3102.carhms.application.dtos.queries.HikerDetails
 import ca.uottawa.seg3102.carhms.application.dtos.results.HikeSummary
 import ca.uottawa.seg3102.carhms.application.dtos.results.TrailSummary
+import ca.uottawa.seg3102.carhms.application.usecases.GeoPoint
 import ca.uottawa.seg3102.carhms.application.usecases.HikeListing
 import ca.uottawa.seg3102.carhms.application.usecases.HikeState
 import java.time.Duration
@@ -54,7 +55,15 @@ internal data class NewHikeBody(
     val expectedDuration: Duration,
     val registrationDeadline: OffsetDateTime,
     val capacity: Int,
+    val meetingPoint: MeetingPointBody? = null,
 )
+
+internal data class MeetingPointBody(val latitude: Double, val longitude: Double) {
+    fun point(): GeoPoint {
+        if (latitude !in -90.0..90.0 || longitude !in -180.0..180.0) throw InvalidPayload("Coordonnées géographiques invalides")
+        return GeoPoint(latitude, longitude)
+    }
+}
 
 internal data class CancelHikeBody(val reason: String)
 internal data class MembershipBody(val membershipStatus: MembershipStatus)

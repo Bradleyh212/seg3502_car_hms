@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import type {
-  Certification, Hike, HikeFilters, HikerEntry, MemberHike, Membership, NewAccount, NewHike,
+  Certification, Hike, HikeFilters, HikeMap, HikerEntry, SchedulerRun, TrailRefresh, MemberHike, Membership, NewAccount, NewHike,
   OrganizerOption, Profile, ProfileDetails, Registration, Signup, Trail, TrailUsage,
 } from './models';
 
@@ -62,6 +62,15 @@ export class CairnApi {
   }
   certify(email: string, certification: Certification) {
     return this.api.write<void>('PUT', `/admin/hikers/${encodeURIComponent(email)}/certification`, certification);
+  }
+  hikeMap(id: string) { return this.api.get<HikeMap>(`/hikes/${encodeURIComponent(id)}/map`); }
+  trailMap(id: string) { return this.api.get<HikeMap>(`/manage/trails/${encodeURIComponent(id)}/geometry`); }
+  refreshTrails() { return this.api.write<TrailRefresh>('POST', '/admin/trails/refresh'); }
+  demoAvailable() { return this.api.get<void>('/admin/demo/scheduler'); }
+  demoPrepare() { return this.api.write<{ closing: string; reminder: string }>('POST', '/admin/demo/scheduler/fixtures'); }
+  demoClose() { return this.api.write<SchedulerRun>('POST', '/admin/demo/scheduler/close'); }
+  demoRemind(outage: boolean) {
+    return this.api.write<SchedulerRun>('POST', `/admin/demo/scheduler/remind?outage=${outage}`);
   }
   reportTrails() { return this.api.get<Trail[]>('/admin/trails'); }
   report(trailId: string, from: string, to: string) {

@@ -448,6 +448,10 @@ internal class ContractWorld {
                 assertEquals(HikeState.OPEN, saved?.state)
                 assertEquals(createRequest.organizerEmail, saved?.changedBy)
             }
+            if ("point de rencontre sélectionné est conservé" in lower) {
+                val point = requireNotNull(createRequest.meetingPoint)
+                assertEquals(point, doubles.repositories.findHike(result as UUID)?.meetingPoint)
+            }
             if ("identifiant est retourné" in lower) assertTrue(result is UUID)
             if ("difficulté est celle du sentier" in lower) {
                 val saved = hikes.single()
@@ -573,6 +577,9 @@ internal class ContractWorld {
                         else -> (frenchDateTime(scenarioStatements.joinToString(" "), "15 juin") ?: START).minusDays(1)
                     },
                 capacity = createHikeFields["capacity"]?.toIntOrNull() ?: 10,
+                meetingPoint = createHikeFields["latitude"]?.let {
+                    ca.uottawa.seg3102.carhms.application.usecases.GeoPoint(it.toDouble(), createHikeFields.getValue("longitude").toDouble())
+                },
             )
             "getHikerForUpdate" -> GetHikerForUpdateRequest(
                 Regex("fournissant «([^»]+)» comme acteur", RegexOption.IGNORE_CASE).find(actions.joinToString(" "))?.groupValues?.get(1)?.trim() ?: actor,

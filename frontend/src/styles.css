@@ -168,3 +168,6 @@ dd { margin: .15rem 0 0; }
   .person-card { grid-template-columns: minmax(0, 1fr); }
   .person-card .pill { grid-column: 1; }
 }
+
+.trail-map { margin: .8rem 0; min-width: 0; }
+.map-canvas { height: 17rem; border-radius: 10px; border: 1px solid var(--line); isolation: isolate; }

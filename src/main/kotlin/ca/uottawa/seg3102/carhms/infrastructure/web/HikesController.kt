@@ -51,7 +51,7 @@ internal class HikesController(
     fun create(@RequestBody body: NewHikeBody, principal: Principal): ResponseEntity<Map<String, UUID>> {
         val id = create.createHike(CreateHikeRequest(
             principal.name, body.title.requiredText("titre", 160), body.description.requiredText("description", 4_000),
-            body.trailId.requiredText("sentier", 160), body.startsAt, body.expectedDuration, body.registrationDeadline, body.capacity,
+            body.trailId.requiredText("sentier", 160), body.startsAt, body.expectedDuration, body.registrationDeadline, body.capacity, body.meetingPoint?.point(),
         ))
         return ResponseEntity.created(URI.create("/api/hikes/$id")).body(mapOf("hikeId" to id))
     }

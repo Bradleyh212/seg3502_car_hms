@@ -55,6 +55,7 @@ class CreateHikeHandler(
                 capacity = request.capacity,
                 state = HikeState.OPEN,
                 changedBy = actor,
+                meetingPoint = request.meetingPoint,
             ).also(repository::saveHike)
         }
         events.publish(HmsEvent("hike", hike.id.toString(), null, HikeState.OPEN.name, actor))
