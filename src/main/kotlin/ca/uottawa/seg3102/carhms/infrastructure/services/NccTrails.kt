@@ -10,6 +10,7 @@ import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.boot.ApplicationArguments
 import org.springframework.boot.ApplicationRunner
+import org.springframework.core.annotation.Order
 import org.springframework.stereotype.Component
 import java.time.Clock
 import java.time.Duration
@@ -102,6 +103,7 @@ internal class NccSnapshot(private val query: (Map<String, String>) -> JsonNode)
 internal data class NccRefresh(val updated: Boolean, val count: Int, val lastSuccessAt: Instant?)
 
 @Component
+@Order(10)
 internal class NccTrails(
     private val replica: NccTrailReplica,
     private val clock: Clock,

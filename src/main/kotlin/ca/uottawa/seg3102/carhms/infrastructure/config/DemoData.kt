@@ -5,7 +5,6 @@ import ca.uottawa.seg3102.carhms.application.dtos.TrailDifficulty
 import ca.uottawa.seg3102.carhms.application.dtos.queries.EmergencyContact
 import ca.uottawa.seg3102.carhms.application.dtos.queries.HikerDetails
 import ca.uottawa.seg3102.carhms.application.dtos.results.OrganizerCertificationDetails
-import ca.uottawa.seg3102.carhms.application.usecases.HikeRecord
 import ca.uottawa.seg3102.carhms.application.usecases.HikerRecord
 import ca.uottawa.seg3102.carhms.application.usecases.HmsRepository
 import ca.uottawa.seg3102.carhms.application.usecases.InvitationRecord
@@ -14,15 +13,17 @@ import org.springframework.beans.factory.annotation.Value
 import org.springframework.boot.ApplicationArguments
 import org.springframework.boot.ApplicationRunner
 import org.springframework.context.annotation.Profile
+import org.springframework.core.annotation.Order
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.stereotype.Component
 import java.time.Clock
-import java.time.Duration
 import java.time.ZonedDateTime
-import java.util.UUID
+
+internal const val DEMO_ORGANIZER = "organisateur@cairn.example"
 
 @Component
+@Order(0)
 @Profile("demo & !prod & !production")
 internal class DemoData(
     private val repository: HmsRepository,
@@ -38,7 +39,7 @@ internal class DemoData(
         }
         val now = ZonedDateTime.now(clock)
         val today = now.toLocalDate()
-        val organizer = "organisateur@cairn.example"
+        val organizer = DEMO_ORGANIZER
         val admin = "admin@cairn.example"
         val certificate = OrganizerCertificationDetails("DEMO-2026", today.minusYears(1), today.plusYears(5), TrailDifficulty.DIFFICULT)
         repository.transaction {
@@ -51,26 +52,6 @@ internal class DemoData(
             listOf("CAIRN-DEMO-001", "CAIRN-DEMO-002", "CAIRN-DEMO-003").forEach { code ->
                 if (repository.findInvitation(code) == null) repository.saveInvitation(InvitationRecord(code))
             }
-            jdbc.update(
-                """insert into trails
-                   (id, name, difficulty, start_location, in_capital_region, allows_hiking, season_opens, season_closes, source)
-                   values ('DEMO-FORET', 'Boucle de la forêt', 'EASY', 'Stationnement fictif A', true, true, ?, ?, 'démonstration'),
-                          ('DEMO-RIVIERE', 'Le long de la rivière', 'MODERATE', 'Stationnement fictif B', true, true, ?, ?, 'démonstration')
-                   on conflict (id) do nothing""",
-                today.minusYears(1), today.plusYears(5), today.minusYears(1), today.plusYears(5),
-            )
-            listOf("DEMO-FORET" to "Randonnée en forêt", "DEMO-RIVIERE" to "Sortie au bord de la rivière")
-                .forEachIndexed { index, (trailId, title) ->
-                    val startsAt = now.plusDays(4L + index).withHour(10).withMinute(0).withSecond(0).withNano(0)
-                    val id = UUID.nameUUIDFromBytes("carhms-demo-$trailId".toByteArray(Charsets.UTF_8))
-                    if (repository.findHike(id) == null) {
-                        repository.saveHike(HikeRecord(
-                            id, title, "Sortie guidée de démonstration.", trailId, organizer,
-                            startsAt.toOffsetDateTime(), Duration.ofHours(2), startsAt.minusDays(1).toOffsetDateTime(), 1,
-                            changedBy = organizer,
-                        ))
-                    }
-                }
         }
     }
 
