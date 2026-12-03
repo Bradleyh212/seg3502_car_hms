@@ -52,7 +52,7 @@ const emptyFilters: HikeFilters = { trail: '', date: '', difficulty: '' };
                     <span>{{ hike.trail.name }} · {{ hikeDate(hike.startsAt) }}</span>
                     <span class="card-meta">{{ durationLabel(hike.expectedDuration) }} · {{ hike.remainingPlaces }} place(s)</span>
                   </span>
-                  <span class="pill">{{ labels[hike.trail.difficulty] }}</span>
+                  <span class="pill">{{ hike.trail.difficulty ? labels[hike.trail.difficulty] : 'Difficulté non publiée' }}</span>
                 </button>
               }
             </div>

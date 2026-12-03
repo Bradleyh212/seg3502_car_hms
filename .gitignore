@@ -43,3 +43,5 @@ replay_pid*
 *.ipr
 *.iws
 out/
+
+/.env

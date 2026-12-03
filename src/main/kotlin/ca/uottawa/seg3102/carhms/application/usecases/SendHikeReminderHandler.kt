@@ -24,12 +24,22 @@ class SendHikeReminderHandler(
         val hikeDate = localStart.toLocalDate()
         if (ChronoUnit.DAYS.between(today, hikeDate) != 1L) return
         val trail = repository.findTrail(hike.trailId) ?: throw CommandRejectedException("Sentier introuvable")
-        val forecast = weather.forecast(trail.id, hikeDate)
-        val warning = forecast?.takeIf { it.contains("pluie", true) || it.contains("neige", true) }
+        val forecast = weather.forecast(trail.id, hikeDate, hike.meetingPoint)
+        val warning = forecast?.takeIf { listOf("pluie", "neige", "orage", "rafales").any { hazard -> it.contains(hazard, ignoreCase = true) } }
             ?.let { " Avertissement météo : $it." }.orEmpty()
-        val body = "Randonnée le ${hikeDate} à ${localStart.toLocalTime()}, sentier ${trail.name}, départ : ${trail.startLocation}.$warning"
-        repository.registrationsForHike(hike.id)
-            .filter { it.status == RegistrationStatus.CONFIRMED }
-            .forEach { email.send(it.hikerEmail, "Rappel de randonnée", body) }
+        val departure = hike.meetingPoint?.let { "${it.latitude}, ${it.longitude}" }
+            ?: trail.startLocation.ifBlank { "non précisé" }
+        val body = "Randonnée le $hikeDate à ${localStart.toLocalTime()}, sentier ${trail.name}, départ : $departure.$warning"
+        repository.transaction {
+            val current = repository.findHike(hike.id)
+            if (current == null || current.state == HikeState.CANCELLED || current.startsAt != hike.startsAt) {
+                return@transaction
+            }
+            repository.registrationsForHike(hike.id)
+                .filter { it.status == RegistrationStatus.CONFIRMED }
+                .forEach {
+                    email.enqueue("reminder:${hike.id}:$hikeDate:${it.hikerEmail}", it.hikerEmail, "Rappel de randonnée", body)
+                }
+        }
     }
 }

@@ -92,3 +92,7 @@ L’import CCN, la météo, le courriel de production, les déclencheurs planifi
 ## Reprise de la branche
 
 Le correctif Angular se base sur `7c6075c` et contient uniquement les nouveaux commits frontend et documentation. Appliquer le fichier `seg3502-d3-phase-2-angular.mbox` sur `feature/d3-web-security-frontend` et suivre le [README du frontend](../frontend/README.md).
+
+## Suite finale
+
+Le [rapport du système complet](livrable-3.md) décrit l’intégration des services, la cartographie et le déploiement ainsi que les vérifications propres à la branche finale.

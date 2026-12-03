@@ -30,7 +30,7 @@ class CreateHikeHandler(
             if (!trail.isInCapitalRegion) reject("Le sentier doit se trouver dans la région de la capitale nationale")
             if (!trail.allowsHiking) reject("La randonnée n’est pas autorisée sur ce sentier")
             val hikeDate = request.startsAt.atZoneSameInstant(CAR_HMS_BUSINESS_ZONE).toLocalDate()
-            if (hikeDate.isBefore(trail.seasonOpens) || hikeDate.isAfter(trail.seasonCloses)) {
+            if (!trail.openOn(hikeDate)) {
                 reject("La date est hors de la saison d’ouverture du sentier")
             }
             val organizer = repository.findHiker(actor) ?: reject("Le profil de l’organisateur est introuvable")
@@ -38,7 +38,8 @@ class CreateHikeHandler(
             if (hikeDate.isBefore(certification.issuedOn) || hikeDate.isAfter(certification.expiresOn)) {
                 reject("La certification n’est pas valide à la date de la randonnée")
             }
-            if (certification.organizerLevel.ordinal < trail.difficulty.ordinal) {
+            val difficulty = trail.difficulty ?: reject("La difficulté officielle du sentier n’est pas connue")
+            if (certification.organizerLevel.ordinal < difficulty.ordinal) {
                 reject("Le niveau d’organisateur est inférieur à la difficulté du sentier")
             }
 
@@ -54,6 +55,7 @@ class CreateHikeHandler(
                 capacity = request.capacity,
                 state = HikeState.OPEN,
                 changedBy = actor,
+                meetingPoint = request.meetingPoint,
             ).also(repository::saveHike)
         }
         events.publish(HmsEvent("hike", hike.id.toString(), null, HikeState.OPEN.name, actor))

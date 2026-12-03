@@ -1,5 +1,6 @@
 package ca.uottawa.seg3102.carhms.application.dtos.queries
 
+import ca.uottawa.seg3102.carhms.application.usecases.GeoPoint
 import java.time.Duration
 import java.time.OffsetDateTime
 
@@ -13,4 +14,5 @@ data class CreateHikeRequest(
     val expectedDuration: Duration,
     val registrationDeadline: OffsetDateTime,
     val capacity: Int,
+    val meetingPoint: GeoPoint? = null,
 )

@@ -139,3 +139,23 @@ test('invitation, sessions, randonnée, liste d’attente, administration et rap
   await expect(page.getByText('Randonnées annulées', { exact: true })).toBeVisible();
   await logout(page);
 });
+
+test('fermeture et rappel sans météo via les commandes du profil demo', async ({ page }) => {
+  await login(page, 'admin@cairn.example');
+  await page.goto('/administration/rapports');
+  await page.getByRole('button', { name: 'Préparer la démonstration' }).click();
+  await expect(page.getByText('Les deux randonnées de démonstration sont prêtes.')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Fermer les randonnées arrivées à échéance' }).click();
+  await expect(page.getByText(/^[1-9]\d* randonnée\(s\) traitée\(s\), 0 échec/)).toBeVisible();
+  await page.getByRole('link', { name: 'Randonnée à fermer' }).click();
+  await expect(page.getByRole('heading', { name: 'Démo · Fermeture' })).toBeVisible();
+  await expect(page.getByText('Fermée', { exact: true })).toBeVisible();
+
+  await page.goto('/administration/rapports');
+  const remind = page.getByRole('button', { name: 'Envoyer les rappels sans météo' });
+  await remind.click();
+  await expect(page.getByText(/^[1-9]\d* randonnée\(s\) traitée\(s\), 0 échec/)).toBeVisible();
+  await remind.click();
+  await expect(page.getByText('0 randonnée(s) traitée(s), 0 échec(s).')).toBeVisible();
+});

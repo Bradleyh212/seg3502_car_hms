@@ -1,19 +1,85 @@
 services:
+  frontend:
+    build: ./frontend
+    ports:
+      - "127.0.0.1:${CAR_HMS_HTTP_PORT:-8080}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks: [web]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/healthz"]
+      interval: 10s
+      timeout: 4s
+      retries: 5
+
+  backend:
+    build: .
+    environment:
+      SPRING_PROFILES_ACTIVE: ${CAR_HMS_PROFILE:-prod}
+      CAR_HMS_DB_URL: jdbc:postgresql://postgres:5432/${CAR_HMS_DB_NAME:-car_hms}
+      CAR_HMS_DB_USER: ${CAR_HMS_DB_USER:-car_hms}
+      CAR_HMS_DB_PASSWORD: ${CAR_HMS_DB_PASSWORD:?Définir CAR_HMS_DB_PASSWORD}
+      CAR_HMS_DEMO_PASSWORD: ${CAR_HMS_DEMO_PASSWORD:-}
+      CAR_HMS_SECURE_COOKIES: ${CAR_HMS_SECURE_COOKIES:-true}
+      CAR_HMS_NCC_IMPORT_ON_START: ${CAR_HMS_NCC_IMPORT_ON_START:-true}
+      CAR_HMS_NCC_LAYER_URL: ${CAR_HMS_NCC_LAYER_URL:-https://services2.arcgis.com/WLyMuW006nKOfa5Z/arcgis/rest/services/NCC_Paths_and_Trails/FeatureServer/1}
+      CAR_HMS_WEATHER_BASE_URL: ${CAR_HMS_WEATHER_BASE_URL:-https://api.open-meteo.com}
+      CAR_HMS_SCHEDULER_ENABLED: ${CAR_HMS_SCHEDULER_ENABLED:-true}
+      CAR_HMS_SCHEDULER_INTERVAL: ${CAR_HMS_SCHEDULER_INTERVAL:-PT1M}
+      CAR_HMS_MAIL_DELIVERY_ENABLED: ${CAR_HMS_MAIL_DELIVERY_ENABLED:-false}
+      CAR_HMS_MAIL_INTERVAL: ${CAR_HMS_MAIL_INTERVAL:-PT15S}
+      CAR_HMS_MAIL_FROM: ${CAR_HMS_MAIL_FROM:-cairn@example.test}
+      CAR_HMS_SMTP_HOST: ${CAR_HMS_SMTP_HOST:-mailpit}
+      CAR_HMS_SMTP_PORT: ${CAR_HMS_SMTP_PORT:-1025}
+      CAR_HMS_SMTP_USER: ${CAR_HMS_SMTP_USER:-}
+      CAR_HMS_SMTP_PASSWORD: ${CAR_HMS_SMTP_PASSWORD:-}
+      CAR_HMS_SMTP_AUTH: ${CAR_HMS_SMTP_AUTH:-false}
+      CAR_HMS_SMTP_STARTTLS: ${CAR_HMS_SMTP_STARTTLS:-false}
+      CAR_HMS_WEATHER_CONNECT_TIMEOUT: ${CAR_HMS_WEATHER_CONNECT_TIMEOUT:-2s}
+      CAR_HMS_WEATHER_REQUEST_TIMEOUT: ${CAR_HMS_WEATHER_REQUEST_TIMEOUT:-4s}
+      CAR_HMS_NCC_CONNECT_TIMEOUT: ${CAR_HMS_NCC_CONNECT_TIMEOUT:-3s}
+      CAR_HMS_NCC_REQUEST_TIMEOUT: ${CAR_HMS_NCC_REQUEST_TIMEOUT:-15s}
+      CAR_HMS_SMTP_CONNECT_TIMEOUT_MS: ${CAR_HMS_SMTP_CONNECT_TIMEOUT_MS:-3000}
+      CAR_HMS_SMTP_READ_TIMEOUT_MS: ${CAR_HMS_SMTP_READ_TIMEOUT_MS:-5000}
+      CAR_HMS_SMTP_WRITE_TIMEOUT_MS: ${CAR_HMS_SMTP_WRITE_TIMEOUT_MS:-5000}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [web, database]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/healthz"]
+      interval: 10s
+      timeout: 4s
+      retries: 12
+      start_period: 40s
+
   postgres:
     image: postgres:16-alpine
     environment:
       POSTGRES_DB: ${CAR_HMS_DB_NAME:-car_hms}
       POSTGRES_USER: ${CAR_HMS_DB_USER:-car_hms}
       POSTGRES_PASSWORD: ${CAR_HMS_DB_PASSWORD:?Définir CAR_HMS_DB_PASSWORD}
-    ports:
-      - "127.0.0.1:${CAR_HMS_DB_PORT:-5432}:5432"
     volumes:
       - car_hms_data:/var/lib/postgresql/data
+    networks: [database]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
       interval: 5s
       timeout: 3s
       retries: 12
+
+  mailpit:
+    image: axllent/mailpit:v1.27
+    profiles: [mailpit]
+    networks: [web]
+    ports:
+      - "127.0.0.1:8025:8025"
+
+networks:
+  web:
+  database:
+    internal: true
 
 volumes:
   car_hms_data:

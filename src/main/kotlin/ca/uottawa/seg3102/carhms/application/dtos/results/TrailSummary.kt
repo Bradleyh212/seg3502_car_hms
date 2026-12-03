@@ -6,6 +6,11 @@ import ca.uottawa.seg3102.carhms.application.dtos.TrailDifficulty
 data class TrailSummary(
     val trailId: String,
     val name: String,
-    val difficulty: TrailDifficulty,
+    val difficulty: TrailDifficulty?,
     val startLocation: String,
+    val publishedSeason: String? = null,
+    val surface: String? = null,
+    val sector: String? = null,
+    val zone: String? = null,
+    val parkingAvailable: Boolean? = null,
 )

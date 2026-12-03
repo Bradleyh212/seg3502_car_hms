@@ -76,21 +76,22 @@ class WebQueries(
         val certification = repository.findHiker(actor)?.organizerCertification ?: return emptyList()
         if (date !in certification.issuedOn..certification.expiresOn) return emptyList()
         return repository.trails().filter {
-            it.isInCapitalRegion && it.allowsHiking && date in it.seasonOpens..it.seasonCloses &&
-                it.difficulty.ordinal <= certification.organizerLevel.ordinal
+            it.isInCapitalRegion && it.allowsHiking && it.openOn(date) &&
+                it.difficulty?.let { level -> level.ordinal <= certification.organizerLevel.ordinal } == true
         }.map { it.summary() }
     }
 
     fun eligibleOrganizers(trailId: String, date: LocalDate): List<OrganizerOption> {
         requireAny(HmsRole.ORGANIZER, HmsRole.ADMINISTRATOR)
         val trail = repository.findTrail(trailId) ?: throw ResourceMissing()
-        if (!trail.isInCapitalRegion || !trail.allowsHiking || date !in trail.seasonOpens..trail.seasonCloses) {
+        if (!trail.isInCapitalRegion || !trail.allowsHiking || !trail.openOn(date)) {
             return emptyList()
         }
+        val difficulty = trail.difficulty ?: return emptyList()
         return directory.hikers().mapNotNull { hiker ->
             val certificate = hiker.organizerCertification ?: return@mapNotNull null
             if (date !in certificate.issuedOn..certificate.expiresOn ||
-                certificate.organizerLevel.ordinal < trail.difficulty.ordinal
+                certificate.organizerLevel.ordinal < difficulty.ordinal
             ) return@mapNotNull null
             OrganizerOption(hiker.details.name, certificate.organizerLevel)
         }
@@ -136,7 +137,7 @@ class WebQueries(
         val confirmed = registrations.count { it.status == RegistrationStatus.CONFIRMED }
         return HikeListing(
             hike, trail.summary(), organizer.details.name, (hike.capacity - confirmed).coerceAtLeast(0), registration,
-            role != HmsRole.ADMINISTRATOR && hike.acceptsSignUps() &&
+            role != HmsRole.ADMINISTRATOR && trail.allowsHiking && trail.difficulty != null && hike.acceptsSignUps() &&
                 (registration == null || registration == RegistrationStatus.CANCELLED),
             role != HmsRole.HIKER && hike.state != HikeState.CANCELLED && hike.startsAt.toInstant().isAfter(clock.instant()),
         )
@@ -145,5 +146,6 @@ class WebQueries(
     private fun HikeRecord.acceptsSignUps() =
         state in setOf(HikeState.OPEN, HikeState.FULL) && clock.instant().isBefore(registrationDeadline.toInstant())
 
-    private fun TrailRecord.summary() = TrailSummary(id, name, difficulty, startLocation)
+    private fun TrailRecord.summary() = TrailSummary(id, name, difficulty, startLocation,
+        publishedSeason, surface, sector, zone, parkingAvailable)
 }

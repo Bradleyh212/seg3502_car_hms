@@ -19,7 +19,7 @@ class CancelHikeHandler(
         ) reject("L’annulation exige l’organisateur authentifié ou un administrateur")
         if (request.reason.isBlank()) reject("Un motif d’annulation est obligatoire")
 
-        val (hike, cancelledRegistrations) = repository.transaction {
+        val hike = repository.transaction {
             val current = repository.findHike(request.hikeId) ?: reject("Randonnée introuvable")
             if (!isAdmin && !current.organizerEmail.equals(actor, true)) throw AccessRejected("Seul l’organisateur responsable ou un administrateur peut annuler")
             if (!current.startsAt.toInstant().isAfter(clock.instant())) reject("Une randonnée déjà commencée ne peut pas être annulée")
@@ -30,15 +30,12 @@ class CancelHikeHandler(
             }
             changed.forEach { registration ->
                 repository.saveRegistration(registration.copy(status = RegistrationStatus.CANCELLED, changedBy = actor))
+                email.enqueue(
+                    "cancel-hike:${current.id}:${registration.hikerEmail}", registration.hikerEmail,
+                    "Randonnée annulée", "La randonnée «${current.title}» est annulée. Motif : ${request.reason.trim()}",
+                )
             }
-            current to changed
-        }
-        cancelledRegistrations.forEach { registration ->
-            email.send(
-                registration.hikerEmail,
-                "Randonnée annulée",
-                "La randonnée «${hike.title}» est annulée. Motif : ${request.reason.trim()}",
-            )
+            current
         }
         events.publish(HmsEvent("hike", hike.id.toString(), hike.state.name, HikeState.CANCELLED.name, actor, request.reason.trim()))
     }

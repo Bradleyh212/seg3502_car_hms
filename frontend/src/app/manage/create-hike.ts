@@ -1,17 +1,18 @@
-import { Component, DestroyRef, inject } from '@angular/core';
+import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { distinctUntilChanged, map } from 'rxjs';
 import { CairnApi } from '../core/api';
-import { difficulties, type OrganizerOption, type Trail } from '../core/models';
+import { difficulties, type GeoPoint, type HikeMap, type OrganizerOption, type Trail } from '../core/models';
 import { Load, Action } from '../core/request';
 import { torontoOffsetDateTime } from '../core/time';
+import { TrailMap } from '../maps/trail-map';
 import { Feedback } from '../shared/feedback';
 
 @Component({
   standalone: true,
-  imports: [RouterLink, ReactiveFormsModule, Feedback],
+  imports: [RouterLink, ReactiveFormsModule, Feedback, TrailMap],
   template: `
     <section class="page form-page">
       <p><a routerLink="/gestion/randonnees">← Retour à mes randonnées</a></p>
@@ -26,7 +27,7 @@ import { Feedback } from '../shared/feedback';
             <select formControlName="trailId" required>
               <option value="">Choisir un sentier</option>
               @for (trail of trails.data() ?? []; track trail.trailId) {
-                <option [value]="trail.trailId">{{ trail.name }} · {{ labels[trail.difficulty] }}</option>
+                <option [value]="trail.trailId">{{ trail.name }} · {{ trail.difficulty ? labels[trail.difficulty] : 'Difficulté non publiée' }}</option>
               }
             </select>
             @if (!form.controls.startsAt.value) { <span class="hint">Choisissez la date de départ pour afficher les sentiers admissibles.</span> }
@@ -35,6 +36,17 @@ import { Feedback } from '../shared/feedback';
           <label>Durée (minutes) <input type="number" min="1" step="1" formControlName="minutes" required></label>
           <label>Capacité <input type="number" min="1" step="1" formControlName="capacity" required></label>
         </div>
+        @if (map.data(); as route) {
+          @if (route.geography) {
+            <div class="form-stack">
+              <p>Cliquez sur la carte pour sélectionner ou déplacer le point de rencontre.</p>
+              <cairn-trail-map [name]="trailName()" [geography]="route.geography" [point]="meetingPoint()"
+                [selectable]="true" (selected)="meetingPoint.set($event)" />
+              @if (meetingPoint()) { <div><button type="button" class="button secondary" (click)="meetingPoint.set(null)">Réinitialiser le point</button></div> }
+            </div>
+          } @else { <p class="hint">Ce sentier ne dispose pas de tracé publié.</p> }
+        }
+        <cairn-feedback [error]="map.error()" />
         <cairn-feedback [busy]="trails.busy()" [error]="trails.error()" />
         @if (trails.error()) { <button type="button" class="button secondary" (click)="loadTrails(form.controls.startsAt.value.slice(0, 10))">Recharger les sentiers</button> }
         @if (organizers.data(); as options) {
@@ -56,6 +68,11 @@ export class CreateHike {
   readonly trails = new Load<Trail[]>();
   readonly organizers = new Load<OrganizerOption[]>();
   readonly action = new Action();
+  readonly map = new Load<HikeMap>();
+  readonly meetingPoint = signal<GeoPoint | null>(null);
+  trailName(): string {
+    return this.trails.data()?.find(trail => trail.trailId === this.form.controls.trailId.value)?.name ?? 'Sentier';
+  }
   readonly labels = difficulties;
   readonly form = inject(FormBuilder).nonNullable.group({
     title: ['', [Validators.required, Validators.maxLength(160)]],
@@ -73,6 +90,9 @@ export class CreateHike {
       takeUntilDestroyed(destroy)).subscribe(date => this.loadTrails(date));
     this.form.controls.trailId.valueChanges.pipe(distinctUntilChanged(), takeUntilDestroyed(destroy)).subscribe(id => {
       this.organizers.clear();
+      this.map.clear();
+      this.meetingPoint.set(null);
+      if (id) void this.map.fetch(() => this.api.trailMap(id));
       const date = this.form.controls.startsAt.value.slice(0, 10);
       if (id && date) void this.organizers.fetch(() => this.api.eligibleOrganizers(id, date));
     });
@@ -94,6 +114,7 @@ export class CreateHike {
       if (Date.parse(deadline) >= Date.parse(start)) throw new Error('La date limite doit précéder le départ.');
       const result = await this.api.createHike({
         title, description, startsAt: start, registrationDeadline: deadline, trailId, expectedDuration: `PT${minutes}M`, capacity,
+        meetingPoint: this.meetingPoint() ?? undefined,
       });
       await this.router.navigate(['/randonnees', result.hikeId]);
     });

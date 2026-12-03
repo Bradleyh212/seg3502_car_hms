@@ -1,8 +1,24 @@
 spring:
+  task:
+    scheduling:
+      pool:
+        size: 2
   datasource:
     url: ${CAR_HMS_DB_URL:jdbc:postgresql://localhost:${CAR_HMS_DB_PORT:5432}/${CAR_HMS_DB_NAME:car_hms}}
     username: ${CAR_HMS_DB_USER:car_hms}
     password: ${CAR_HMS_DB_PASSWORD}
+  mail:
+    host: ${CAR_HMS_SMTP_HOST:localhost}
+    port: ${CAR_HMS_SMTP_PORT:1025}
+    username: ${CAR_HMS_SMTP_USER:}
+    password: ${CAR_HMS_SMTP_PASSWORD:}
+    properties:
+      "mail.smtp.auth": ${CAR_HMS_SMTP_AUTH:false}
+      "mail.smtp.starttls.enable": ${CAR_HMS_SMTP_STARTTLS:false}
+      "mail.smtp.starttls.required": ${CAR_HMS_SMTP_STARTTLS:false}
+      "mail.smtp.connectiontimeout": ${CAR_HMS_SMTP_CONNECT_TIMEOUT_MS:3000}
+      "mail.smtp.timeout": ${CAR_HMS_SMTP_READ_TIMEOUT_MS:5000}
+      "mail.smtp.writetimeout": ${CAR_HMS_SMTP_WRITE_TIMEOUT_MS:5000}
   jpa:
     open-in-view: false
     hibernate:

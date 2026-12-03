@@ -7,6 +7,7 @@ import ca.uottawa.seg3102.carhms.application.dtos.TrailDifficulty
 import ca.uottawa.seg3102.carhms.application.dtos.queries.SignUpForHikeRequest
 import ca.uottawa.seg3102.carhms.application.dtos.results.SignUpResult
 import java.time.Clock
+import java.util.UUID
 
 class SignUpForHikeHandler(
     private val repository: HmsRepository,
@@ -20,7 +21,7 @@ class SignUpForHikeHandler(
         if (actor == null || !actor.equals(request.hikerEmail, ignoreCase = true) || HmsRole.HIKER !in authentication.roles(actor)) {
             reject("L’inscription exige une identité de randonneur authentifiée")
         }
-        val (hike, recipient, result, becameFull) = repository.transaction {
+        val (hike, result, becameFull) = repository.transaction {
             val hiker = repository.findHiker(request.hikerEmail) ?: reject("Randonneur introuvable")
             if (hiker.membershipStatus != MembershipStatus.ACTIVE) reject("L’adhésion doit être active")
             val hike = repository.findHike(request.hikeId) ?: reject("Randonnée introuvable")
@@ -28,26 +29,27 @@ class SignUpForHikeHandler(
             val now = clock.instant().atZone(CAR_HMS_BUSINESS_ZONE).toOffsetDateTime()
             if (!now.toInstant().isBefore(hike.registrationDeadline.toInstant())) reject("La date limite d’inscription est passée")
             val trail = repository.findTrail(hike.trailId) ?: reject("Sentier introuvable")
-            if (!isEligible(hiker.details.skillLevel, trail.difficulty)) reject("La difficulté dépasse l’admissibilité du randonneur")
+            if (!trail.allowsHiking || !isEligible(hiker.details.skillLevel, trail.difficulty)) reject("La difficulté dépasse l’admissibilité du randonneur")
             val existing = repository.findRegistration(hike.id, hiker.email)
             if (existing != null && existing.status != RegistrationStatus.CANCELLED) reject("Le randonneur possède déjà une inscription active")
             val registrations = repository.registrationsForHike(hike.id)
             val confirmedCount = registrations.count { it.status == RegistrationStatus.CONFIRMED }
             val waitlistCount = registrations.count { it.status == RegistrationStatus.WAITLISTED }
-            if (confirmedCount < hike.capacity && hike.state == HikeState.OPEN) {
+            val (result, becameFull) = if (confirmedCount < hike.capacity && hike.state == HikeState.OPEN) {
                 repository.saveRegistration(HikeRegistrationRecord(hike.id, hiker.email, now, RegistrationStatus.CONFIRMED))
                 val full = confirmedCount + 1 >= hike.capacity
                 if (full) repository.saveHike(hike.copy(state = HikeState.FULL, changedBy = actor))
-                SignUpOutcome(hike, hiker.email, SignUpResult(SignUpStatus.CONFIRMED, null), full)
+                SignUpResult(SignUpStatus.CONFIRMED, null) to full
             } else {
                 repository.saveRegistration(HikeRegistrationRecord(hike.id, hiker.email, now, RegistrationStatus.WAITLISTED))
-                SignUpOutcome(hike, hiker.email, SignUpResult(SignUpStatus.WAITLISTED, waitlistCount + 1), false)
+                SignUpResult(SignUpStatus.WAITLISTED, waitlistCount + 1) to false
             }
+            val subject = if (result.status == SignUpStatus.CONFIRMED) "Inscription confirmée" else "Inscription en liste d’attente"
+            val position = result.waitlistPosition?.let { " Position dans la liste d’attente : $it." }.orEmpty()
+            email.enqueue("signup:${UUID.randomUUID()}", hiker.email, subject,
+                "Votre demande pour «${hike.title}» a été enregistrée.$position")
+            SignUpOutcome(hike, result, becameFull)
         }
-
-        val subject = if (result.status == SignUpStatus.CONFIRMED) "Inscription confirmée" else "Inscription en liste d’attente"
-        val position = result.waitlistPosition?.let { " Position dans la liste d’attente : $it." }.orEmpty()
-        email.send(recipient, subject, "Votre demande pour «${hike.title}» a été enregistrée.$position")
         if (becameFull) {
             events.publish(HmsEvent("hike", hike.id.toString(), HikeState.OPEN.name, HikeState.FULL.name, actor))
         }
@@ -56,13 +58,12 @@ class SignUpForHikeHandler(
 
     private data class SignUpOutcome(
         val hike: HikeRecord,
-        val recipient: String,
         val result: SignUpResult,
         val becameFull: Boolean,
     )
 
-    private fun isEligible(skill: ca.uottawa.seg3102.carhms.application.dtos.SkillLevel, difficulty: TrailDifficulty): Boolean =
-        difficulty.ordinal <= skill.ordinal + 1
+    private fun isEligible(skill: ca.uottawa.seg3102.carhms.application.dtos.SkillLevel, difficulty: TrailDifficulty?): Boolean =
+        difficulty != null && difficulty.ordinal <= skill.ordinal + 1
 
     private fun reject(message: String): Nothing = throw CommandRejectedException(message)
 }
