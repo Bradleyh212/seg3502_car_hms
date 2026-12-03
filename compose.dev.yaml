@@ -1,4 +1,8 @@
 services:
   postgres:
+    networks: [database, developer]
     ports:
       - "127.0.0.1:${CAR_HMS_DB_PORT:-5432}:5432"
+
+networks:
+  developer:

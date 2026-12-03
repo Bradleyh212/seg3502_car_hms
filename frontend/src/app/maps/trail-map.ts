@@ -1,10 +1,12 @@
-import { Component, ElementRef, effect, input, output, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, ViewEncapsulation, effect, input, output, signal, viewChild } from '@angular/core';
 import type { GeoPoint, TrailGeography } from '../core/models';
 import type { LeafletMap } from './leaflet-map';
 
 @Component({
   selector: 'cairn-trail-map',
   standalone: true,
+  encapsulation: ViewEncapsulation.None,
+  styleUrl: "./trail-map.css",
   template: `
     <figure class="trail-map">
       <div #canvas class="map-canvas" [attr.aria-label]="'Carte de ' + name()"></div>

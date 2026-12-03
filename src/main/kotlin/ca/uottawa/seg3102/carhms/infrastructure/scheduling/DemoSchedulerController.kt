@@ -44,7 +44,7 @@ internal class DemoSchedulerController(
         val organizer = "organisateur@cairn.example"
         val hiker = "randonneur@cairn.example"
         return repository.transaction {
-            val trail = repository.trails().firstOrNull { it.id.startsWith("NCC-") && it.openOn(now.toLocalDate().plusDays(1)) }
+            val trail = repository.trails().firstOrNull { it.id.startsWith("NCC-") && it.allowsHiking && it.openOn(now.toLocalDate().plusDays(1)) }
                 ?: repository.findTrail("DEMO-FORET") ?: error("Sentier de démonstration absent")
             val closing = HikeRecord(UUID.randomUUID(), "Démo · Fermeture", "Échéance dépassée", trail.id, organizer,
                 now.plusDays(2), Duration.ofHours(2), now.minusMinutes(1), 6, changedBy = organizer)

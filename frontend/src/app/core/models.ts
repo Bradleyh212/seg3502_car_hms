@@ -6,7 +6,17 @@ export type RegistrationStatus = 'CONFIRMED' | 'WAITLISTED' | 'CANCELLED';
 export type HikeState = 'OPEN' | 'FULL' | 'CLOSED' | 'CANCELLED';
 
 export interface SessionAccount { email: string; roles: Role[] }
-export interface Trail { trailId: string; name: string; difficulty: Difficulty | null; startLocation: string }
+export interface Trail {
+  trailId: string;
+  name: string;
+  difficulty: Difficulty | null;
+  startLocation: string;
+  publishedSeason?: string | null;
+  surface?: string | null;
+  sector?: string | null;
+  zone?: string | null;
+  parkingAvailable?: boolean | null;
+}
 export interface Hike {
   hikeId: string;
   title: string;

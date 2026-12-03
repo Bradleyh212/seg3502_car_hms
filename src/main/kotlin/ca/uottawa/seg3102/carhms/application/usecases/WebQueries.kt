@@ -137,7 +137,7 @@ class WebQueries(
         val confirmed = registrations.count { it.status == RegistrationStatus.CONFIRMED }
         return HikeListing(
             hike, trail.summary(), organizer.details.name, (hike.capacity - confirmed).coerceAtLeast(0), registration,
-            role != HmsRole.ADMINISTRATOR && hike.acceptsSignUps() &&
+            role != HmsRole.ADMINISTRATOR && trail.allowsHiking && trail.difficulty != null && hike.acceptsSignUps() &&
                 (registration == null || registration == RegistrationStatus.CANCELLED),
             role != HmsRole.HIKER && hike.state != HikeState.CANCELLED && hike.startsAt.toInstant().isAfter(clock.instant()),
         )

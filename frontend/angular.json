@@ -13,7 +13,7 @@
             "browser": "src/main.ts",
             "index": "src/index.html",
             "tsConfig": "tsconfig.app.json",
-            "styles": ["node_modules/leaflet/dist/leaflet.css", "src/styles.css"],
+            "styles": ["src/styles.css"],
             "outputPath": "dist/cairn"
           },
           "configurations": {

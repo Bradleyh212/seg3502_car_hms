@@ -1,85 +1,105 @@
-# CAR-HMS
+# Cairn · CAR-HMS
 
-Backend Kotlin et Spring Boot du Cairn Hiking Event Management System. Le livrable 3 met en place la persistance PostgreSQL, les cas d’utilisation, leur API Web sécurisée et l’interface Angular.
+Gestion des randonnées du club Cairn. Le backend Spring Boot et PostgreSQL exposent l’API à l’interface Angular via Nginx. Voir le [rapport de livraison](docs/livrable-3.md), le [contrat API de phase 2](docs/livrable-3-phase-2.md) et le [guide de démonstration](docs/demonstration-livrable-3.md).
 
-## Prérequis
+## Démarrage avec Docker Compose
 
-- JDK 21
-- Docker avec le plugin Compose et le moteur démarré
-- Accès aux dépôts de Gradle et Maven lors du premier build
+1. Sur une machine équipée de Docker et du plugin Compose, copiez `.env.example` vers `.env`. Remplissez `CAR_HMS_DB_PASSWORD` et choisissez `CAR_HMS_DEMO_PASSWORD` (12 caractères au minimum, 72 octets au maximum). Si vous réutilisez le volume de la phase précédente, gardez le nom de projet Compose ainsi que les identifiants PostgreSQL existants. L’image PostgreSQL applique ses paramètres de création seulement à un volume vierge.
+2. Démarrez les trois services.
 
-## Démarrage local
+   ```sh
+   docker compose up --build
+   ```
 
-Dans un terminal à la racine du dépôt, définissez un mot de passe de développement puis démarrez la base.
+3. Ouvrez [http://localhost:8080](http://localhost:8080). Si le serveur de développement Spring occupe déjà le port 8080, arrêtez-le ou changez `CAR_HMS_HTTP_PORT` dans `.env`. Nginx dessert Angular et transmet `/api` au backend. PostgreSQL utilise le volume `car_hms_data` et un réseau interne. Flyway conserve V1 et V2 et applique V3 à V5.
 
-```sh
-export CAR_HMS_DB_PASSWORD='remplacez-ce-mot-de-passe-local'
-docker compose up -d --wait postgres
-./gradlew bootRun
-```
+Le profil `demo` crée les comptes fictifs à la première exécution. Le mot de passe configuré sert uniquement à leur création. Les comptes et invitations existants sont préservés aux redémarrages.
 
-Flyway applique les migrations dès le démarrage et Hibernate valide les mappings. Le serveur Web démarre sur le port 8080. L’API se trouve sous `/api`. Pour une session locale sur HTTP, définissez `CAR_HMS_SECURE_COOKIES=false` avant le démarrage. Conservez la valeur par défaut pour HTTPS.
-
-| Variable | Valeur par défaut | Usage |
-| --- | --- | --- |
-| `CAR_HMS_DB_PASSWORD` | Obligatoire | Mot de passe PostgreSQL partagé entre Compose et le backend |
-| `CAR_HMS_DB_USER` | `car_hms` | Utilisateur PostgreSQL |
-| `CAR_HMS_DB_NAME` | `car_hms` | Nom de la base |
-| `CAR_HMS_DB_PORT` | `5432` | Port publié sur la boucle locale |
-| `CAR_HMS_SECURE_COOKIES` | `true` | Cookies Secure. Utiliser `false` uniquement pour un environnement HTTP local. |
-| `CAR_HMS_DEMO_PASSWORD` | Obligatoire en profil `demo` | Mot de passe des comptes fictifs à la création du jeu de données |
-| `CAR_HMS_DB_URL` | `jdbc:postgresql://localhost:5432/car_hms` | URL JDBC du backend. La valeur calculée tient compte du port et du nom configurés. |
-
-Le volume `car_hms_data` conserve les données après `docker compose down`. Les paramètres utilisateur, mot de passe et nom de base de l’image PostgreSQL s’appliquent à la création du volume. Le schéma démarre sans comptes, invitations ou données CCN de démonstration.
-
-## Démonstration
-
-Utilisez une base dédiée. Démarrez PostgreSQL comme indiqué ci-dessus, puis activez le profil de démonstration.
-
-```sh
-export CAR_HMS_SECURE_COOKIES=false
-export CAR_HMS_DEMO_PASSWORD='Cairn-local-demo-2026'
-./gradlew bootRun --args='--spring.profiles.active=demo'
-```
-
-| Rôle | Compte |
+| Rôle | Compte de démonstration |
 | --- | --- |
 | Administrateur | `admin@cairn.example` |
 | Organisateur | `organisateur@cairn.example` |
 | Randonneur | `randonneur@cairn.example` |
 
-Tous les comptes utilisent la valeur de `CAR_HMS_DEMO_PASSWORD` au premier démarrage de cette base. Les codes à usage unique sont `CAIRN-DEMO-001`, `CAIRN-DEMO-002` et `CAIRN-DEMO-003`. Les sentiers de cette démonstration sont fictifs. Les données existantes, y compris les invitations consommées, sont préservées au redémarrage. Le profil `demo` est désactivé avec `prod` ou `production`.
+Codes à usage unique de la base de démonstration : `CAIRN-DEMO-001`, `CAIRN-DEMO-002`, `CAIRN-DEMO-003`. Le profil de démonstration et ses données doivent utiliser une base distincte de la production.
 
-## API et sécurité
+## Déploiement et configuration
 
-Consultez le [contrat REST et la matrice des permissions](docs/livrable-3-phase-2.md#contrat-api). Pour les requêtes avec mutation, initialisez `/api/auth/csrf` et transmettez la valeur du cookie `XSRF-TOKEN` dans `X-XSRF-TOKEN`. Réinitialisez le jeton après connexion et déconnexion.
+La copie `.env.example` configure l’accès HTTP local avec `CAR_HMS_SECURE_COOKIES=false`. Pour un déploiement en HTTPS, configurez `CAR_HMS_PROFILE=prod`, `CAR_HMS_SECURE_COOKIES=true` et placez un proxy TLS devant l’écoute Nginx. Gardez le frontend et l’API sur la même origine. Le flux de connexion utilise le cookie de session HttpOnly et le jeton XSRF lu par Angular. Nginx désactive la mise en cache des réponses API.
 
-## Interface Angular
+| Variables | Utilisation |
+| --- | --- |
+| `CAR_HMS_HTTP_PORT`, `CAR_HMS_PROFILE`, `CAR_HMS_SECURE_COOKIES` | Port publié, profil Spring et politique de cookies |
+| `CAR_HMS_DB_NAME`, `CAR_HMS_DB_USER`, `CAR_HMS_DB_PASSWORD` | Base et identifiants PostgreSQL. Compose construit l’URL avec le nom de service `postgres`. |
+| `CAR_HMS_DB_URL`, `CAR_HMS_DB_PORT` | Remplacement de l’URL hors conteneur et port local du fichier Compose de développement |
+| `CAR_HMS_DEMO_PASSWORD` | Mot de passe initial des comptes fictifs. Requis dans le profil `demo`. |
+| `CAR_HMS_NCC_IMPORT_ON_START`, `CAR_HMS_NCC_LAYER_URL` | Import au démarrage et URL de la couche. L’import initial est activé par défaut dans Compose. |
+| `CAR_HMS_NCC_CONNECT_TIMEOUT`, `CAR_HMS_NCC_REQUEST_TIMEOUT` | Délais CCN, valeurs par défaut `3s` et `15s` |
+| `CAR_HMS_WEATHER_BASE_URL`, `CAR_HMS_WEATHER_CONNECT_TIMEOUT`, `CAR_HMS_WEATHER_REQUEST_TIMEOUT` | URL Open-Meteo et délais, valeurs par défaut `2s` et `4s` |
+| `CAR_HMS_SCHEDULER_ENABLED`, `CAR_HMS_SCHEDULER_INTERVAL` | Tâches automatiques et intervalle par défaut `PT1M` |
+| `CAR_HMS_MAIL_DELIVERY_ENABLED`, `CAR_HMS_MAIL_INTERVAL`, `CAR_HMS_MAIL_FROM` | Démarrage du worker, fréquence `PT15S` et adresse d’expédition |
+| `CAR_HMS_SMTP_HOST`, `CAR_HMS_SMTP_PORT`, `CAR_HMS_SMTP_USER`, `CAR_HMS_SMTP_PASSWORD`, `CAR_HMS_SMTP_AUTH`, `CAR_HMS_SMTP_STARTTLS` | Paramètres SMTP. Utilisez l’authentification et le mode STARTTLS selon votre fournisseur. |
+| `CAR_HMS_SMTP_CONNECT_TIMEOUT_MS`, `CAR_HMS_SMTP_READ_TIMEOUT_MS`, `CAR_HMS_SMTP_WRITE_TIMEOUT_MS` | Délais SMTP en millisecondes. La livraison poursuit ses tentatives selon la politique du journal de notifications. |
 
-Avec Node.js 20.19+, 22.12+ ou 24.x, démarrez le backend et PostgreSQL, puis ouvrez un deuxième terminal.
+Provisionnez les comptes administrateurs de production par un processus opérationnel contrôlé. Les comptes fictifs sont réservés au profil de démonstration. Ne commitez pas le fichier `.env`.
+
+### CCN, cartographie et météo
+
+Dans **Rapports → Actualiser les sentiers CCN**, un administrateur lance la mise à jour manuelle (`POST /api/admin/trails/refresh`). Le téléchargement se fait par lot d’identifiants. Un instantané incomplet échoue avant le remplacement. Les références de randonnées sont conservées lors de la disparition d’un segment, lequel cesse d’accepter de nouvelles créations et inscriptions. La source et la dernière actualisation réussie sont conservées dans PostgreSQL.
+
+L’organisateur sélectionne la date et un sentier admissible puis clique sur la carte pour poser ou déplacer le point de rencontre. Il peut le réinitialiser avant la publication. Le tracé CCN et le point apparaissent dans le détail, avec des informations textuelles si la carte est indisponible. Le tracé provient du [jeu de données CCN](https://open.canada.ca/data/en/dataset/bbe5770e-a82c-4a8f-a344-0e895f3e2c40) et le fond cartographique d’[OpenStreetMap](https://www.openstreetmap.org/copyright).
+
+Dans **Rapports → Démonstration du planificateur**, préparez les deux randonnées, puis déclenchez la fermeture ou le rappel. Le bouton **Envoyer les rappels sans météo** simule l’indisponibilité pour cette exécution. Pour provoquer une panne réseau réelle, configurez `CAR_HMS_WEATHER_BASE_URL=http://127.0.0.1:9` et recréez le backend. Préparez de nouvelles randonnées pour comparer les messages, car les rappels déjà enregistrés ne sont pas recréés.
+
+### Mailpit facultatif
+
+Dans `.env`, configurez `CAR_HMS_MAIL_DELIVERY_ENABLED=true`, `CAR_HMS_SMTP_HOST=mailpit`, `CAR_HMS_SMTP_PORT=1025` et laissez l’authentification et STARTTLS désactivés pour Mailpit. Pour contrôler les déclenchements en vidéo, configurez `CAR_HMS_SCHEDULER_ENABLED=false` et utilisez les boutons de démonstration.
+
+```sh
+docker compose --profile mailpit up --build
+```
+
+Ouvrez [http://localhost:8025](http://localhost:8025). Une panne SMTP laisse les opérations de randonnée en place. Le worker peut reprendre les envois selon le délai de retry une fois Mailpit relancé. SMTP peut accepter un message avant qu’une erreur ambiguë soit signalée au client, ce qui peut entraîner une livraison en double.
+
+## Développement et tests
+
+Backend local avec JDK 21. Utilisez un port HTTP local différent de celui de Nginx si vous lancez les deux.
+
+```sh
+docker compose -f compose.yaml -f compose.dev.yaml up -d postgres
+export CAR_HMS_DB_PASSWORD='mot-de-passe-de-la-base-locale'
+export CAR_HMS_DEMO_PASSWORD='mot-de-passe-de-demonstration'
+export CAR_HMS_SECURE_COOKIES=false
+./gradlew bootRun --args='--spring.profiles.active=demo'
+```
+
+Frontend avec Node.js 24, dans un autre terminal :
 
 ```sh
 cd frontend
-npm install
+npm ci
 npm start
 ```
 
-Ouvrez [http://localhost:4200](http://localhost:4200). Le proxy Angular transmet `/api` à Spring Boot sur le port 8080. En mode démonstration local, utilisez `CAR_HMS_SECURE_COOKIES=false` côté backend pour autoriser les cookies sur HTTP.
-
-Exécutez `npm test` pour les tests unitaires, `npm run build` pour la construction et `npm run e2e` pour les parcours navigateur. Le [README du frontend](frontend/README.md) explique la préparation de Chromium et de la base de démonstration.
-
-## Tests
+Ouvrez [http://localhost:4200](http://localhost:4200). Angular transmet `/api` au backend sur le port 8080.
 
 ```sh
-./gradlew clean test
+# Racine du dépôt, Docker démarré
+./gradlew clean test --no-daemon
+
+# Depuis frontend/
+npm audit
+npm audit --omit=dev
+npm test
+npm run build
+npx playwright install chromium
+CAR_HMS_E2E_BASE_URL=http://localhost:8080 npm run e2e
 ```
 
-La suite exécute les contrats Cucumber avec leurs doubles existants et les tests d’intégration avec un PostgreSQL 16 isolé créé par Testcontainers. Docker doit être accessible au processus Gradle. La base de développement et ses variables d’environnement sont facultatives pour les tests.
+Le dernier exemple exécute Playwright sur Nginx. Désactivez les tâches automatiques pour le parcours des déclencheurs manuels. Omettez `CAR_HMS_E2E_BASE_URL` pour tester avec le serveur Angular local et un backend sur le port 8080. Utilisez une base de démonstration et un code non consommé. Consultez le [README frontend](frontend/README.md) pour les variables Playwright.
 
-Le rapport des tests est généré dans `build/reports/tests/test/index.html`. Les décisions d’architecture et l’état des validations figurent dans le [journal d’implémentation](docs/livrable-3-phase-1.md).
+Pour vérifier la persistance, relevez l’identifiant d’une randonnée avec point de rencontre, puis arrêtez le backend et PostgreSQL avec `docker compose stop backend postgres` et relancez-les avec `docker compose up -d --wait postgres backend`. Vérifiez l’état sain dans `docker compose ps`, reconnectez-vous et ouvrez le même détail. Gardez le volume du projet lors de l’arrêt des conteneurs.
 
 ## Auteurs
 
-Bradley-Hans Desmornes
-
-Mathew Al-Frenn
+Bradley-Hans Desmornes · Mathew Al-Frenn

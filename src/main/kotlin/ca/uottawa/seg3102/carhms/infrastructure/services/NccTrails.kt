@@ -59,7 +59,7 @@ internal class NccSnapshot(private val query: (Map<String, String>) -> JsonNode)
             id, attrs.metadata("TRAIL_NAME_FR") ?: attrs.metadata("TRAIL_NAME"),
             when (attrs.metadata("DIFFICULTY")?.substringBefore(" / ")) {
                 "Easy" -> TrailDifficulty.EASY
-                "Moderate" -> TrailDifficulty.MODERATE
+                "Moderate", "Intermediate" -> TrailDifficulty.MODERATE
                 "Difficult" -> TrailDifficulty.DIFFICULT
                 "Very Difficult" -> TrailDifficulty.VERY_DIFFICULT
                 else -> null

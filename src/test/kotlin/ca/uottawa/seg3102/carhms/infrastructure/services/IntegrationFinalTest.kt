@@ -15,10 +15,12 @@ import ca.uottawa.seg3102.carhms.application.usecases.TrailGeography
 import ca.uottawa.seg3102.carhms.application.usecases.TrailMaps
 import ca.uottawa.seg3102.carhms.infrastructure.persistence.NccTrailReplica
 import ca.uottawa.seg3102.carhms.infrastructure.scheduling.HikeScheduler
+import org.junit.jupiter.api.BeforeEach
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.test.context.TestConfiguration
 import org.springframework.context.annotation.Bean
+import org.springframework.context.annotation.Import
 import org.springframework.context.annotation.Primary
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.test.context.DynamicPropertyRegistry
@@ -38,6 +40,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE)
+@Import(IntegrationFinalTest.FixedClock::class)
 internal class IntegrationFinalTest @Autowired constructor(
     private val repo: HmsRepository,
     private val jdbc: JdbcTemplate,
@@ -51,6 +54,12 @@ internal class IntegrationFinalTest @Autowired constructor(
     class FixedClock {
         @Bean @Primary
         fun testClock(): Clock = clock
+    }
+
+    @BeforeEach
+    fun resetTestLedger() {
+        jdbc.update("delete from trail_replication")
+        jdbc.update("delete from notification_outbox")
     }
 
     @Test

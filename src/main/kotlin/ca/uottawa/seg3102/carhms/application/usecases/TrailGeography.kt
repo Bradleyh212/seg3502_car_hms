@@ -22,10 +22,14 @@ class TrailMaps(
     private val repository: HmsRepository,
     private val access: WebQueries,
     private val reader: TrailGeometryReader,
+    private val authentication: HmsAuthentication,
 ) {
     fun forHike(id: java.util.UUID): HikeMap {
         val hike = repository.findHike(id) ?: throw ResourceMissing()
-        if (hike.state != HikeState.OPEN) access.hikeDetails(id)
+        if (hike.state != HikeState.OPEN) {
+            if (authentication.authenticatedEmail() == null) throw ResourceMissing()
+            access.hikeDetails(id)
+        }
         return HikeMap(reader.geometry(hike.trailId), hike.meetingPoint)
     }
 

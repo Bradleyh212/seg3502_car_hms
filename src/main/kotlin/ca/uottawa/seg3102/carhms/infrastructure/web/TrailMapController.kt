@@ -1,5 +1,6 @@
 package ca.uottawa.seg3102.carhms.infrastructure.web
 
+import ca.uottawa.seg3102.carhms.application.usecases.HmsAuthentication
 import ca.uottawa.seg3102.carhms.application.usecases.HmsRepository
 import ca.uottawa.seg3102.carhms.application.usecases.TrailGeometryReader
 import ca.uottawa.seg3102.carhms.application.usecases.TrailMaps
@@ -14,8 +15,8 @@ import java.util.UUID
 @Configuration(proxyBeanMethods = false)
 internal class TrailMapConfiguration {
     @Bean
-    fun trailMaps(repository: HmsRepository, access: WebQueries, reader: TrailGeometryReader) =
-        TrailMaps(repository, access, reader)
+    fun trailMaps(repository: HmsRepository, access: WebQueries, reader: TrailGeometryReader, authentication: HmsAuthentication) =
+        TrailMaps(repository, access, reader, authentication)
 }
 
 @RestController

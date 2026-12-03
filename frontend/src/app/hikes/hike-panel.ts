@@ -23,6 +23,10 @@ import { durationLabel, hikeDate, hikeTime } from '../core/time';
         <div><dt>Quand</dt><dd>{{ hikeDate(hike().startsAt) }} · {{ hikeTime(hike().startsAt) }}</dd></div>
         <div><dt>Sentier</dt><dd>{{ hike().trail.name }}</dd></div>
         <div><dt>Point de départ</dt><dd>{{ hike().trail.startLocation || "Voir le point de rencontre sur la carte" }}</dd></div>
+        @if (hike().trail.surface; as surface) { <div><dt>Surface</dt><dd>{{ surface }}</dd></div> }
+        @if (hike().trail.publishedSeason; as season) { <div><dt>Saison CCN</dt><dd>{{ season }}</dd></div> }
+        @if (hike().trail.parkingAvailable === true) { <div><dt>Stationnement</dt><dd>Disponible</dd></div> }
+        @if (hike().trail.parkingAvailable === false) { <div><dt>Stationnement</dt><dd>Indisponible</dd></div> }
         <div><dt>Durée</dt><dd>{{ durationLabel(hike().expectedDuration) }}</dd></div>
         <div><dt>Organisateur</dt><dd>{{ hike().organizerName }}</dd></div>
         <div><dt>Places disponibles</dt><dd>{{ hike().remainingPlaces }} sur {{ hike().capacity }}</dd></div>
