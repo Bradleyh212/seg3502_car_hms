@@ -1,6 +1,6 @@
 # CAR-HMS
 
-Backend Kotlin et Spring Boot du Cairn Hiking Event Management System. La phase 1 du livrable 3 met en place la base PostgreSQL et l’injection des cas d’utilisation.
+Backend Kotlin et Spring Boot du Cairn Hiking Event Management System. Le livrable 3 met en place la persistance PostgreSQL, les cas d’utilisation et leur API Web sécurisée.
 
 ## Prérequis
 
@@ -18,7 +18,7 @@ docker compose up -d --wait postgres
 ./gradlew bootRun
 ```
 
-Flyway applique les migrations dès le démarrage. Hibernate valide les mappings contre le schéma. Le backend utilise le contexte Spring sans serveur HTTP pendant cette phase. Gradle peut donc rendre la main après l’initialisation. La vérification de démarrage et de redémarrage se trouve également dans les tests d’intégration.
+Flyway applique les migrations dès le démarrage et Hibernate valide les mappings. Le serveur Web démarre sur le port 8080. L’API se trouve sous `/api`. Pour une session locale sur HTTP, définissez `CAR_HMS_SECURE_COOKIES=false` avant le démarrage. Conservez la valeur par défaut pour HTTPS.
 
 | Variable | Valeur par défaut | Usage |
 | --- | --- | --- |
@@ -26,14 +26,40 @@ Flyway applique les migrations dès le démarrage. Hibernate valide les mappings
 | `CAR_HMS_DB_USER` | `car_hms` | Utilisateur PostgreSQL |
 | `CAR_HMS_DB_NAME` | `car_hms` | Nom de la base |
 | `CAR_HMS_DB_PORT` | `5432` | Port publié sur la boucle locale |
+| `CAR_HMS_SECURE_COOKIES` | `true` | Cookies Secure. Utiliser `false` uniquement pour un environnement HTTP local. |
+| `CAR_HMS_DEMO_PASSWORD` | Obligatoire en profil `demo` | Mot de passe des comptes fictifs à la création du jeu de données |
 | `CAR_HMS_DB_URL` | `jdbc:postgresql://localhost:5432/car_hms` | URL JDBC du backend. La valeur calculée tient compte du port et du nom configurés. |
 
 Le volume `car_hms_data` conserve les données après `docker compose down`. Les paramètres utilisateur, mot de passe et nom de base de l’image PostgreSQL s’appliquent à la création du volume. Le schéma démarre sans comptes, invitations ou données CCN de démonstration.
 
+## Démonstration
+
+Utilisez une base dédiée. Démarrez PostgreSQL comme indiqué ci-dessus, puis activez le profil de démonstration.
+
+```sh
+export CAR_HMS_SECURE_COOKIES=false
+export CAR_HMS_DEMO_PASSWORD='Cairn-local-demo-2026'
+./gradlew bootRun --args='--spring.profiles.active=demo'
+```
+
+| Rôle | Compte |
+| --- | --- |
+| Administrateur | `admin@cairn.example` |
+| Organisateur | `organisateur@cairn.example` |
+| Randonneur | `randonneur@cairn.example` |
+
+Tous les comptes utilisent la valeur de `CAR_HMS_DEMO_PASSWORD` au premier démarrage de cette base. Les codes à usage unique sont `CAIRN-DEMO-001`, `CAIRN-DEMO-002` et `CAIRN-DEMO-003`. Les sentiers de cette démonstration sont fictifs. Les données existantes, y compris les invitations consommées, sont préservées au redémarrage. Le profil `demo` est désactivé avec `prod` ou `production`.
+
+## API et sécurité
+
+Consultez le [contrat REST et la matrice des permissions](docs/livrable-3-phase-2.md#contrat-api). Pour les requêtes avec mutation, initialisez `/api/auth/csrf` et transmettez la valeur du cookie `XSRF-TOKEN` dans `X-XSRF-TOKEN`. Réinitialisez le jeton après connexion et déconnexion.
+
+La SPA Angular sera intégrée après la validation complète de l’API sur PostgreSQL. Le dossier `frontend/` est réservé à cette intégration.
+
 ## Tests
 
 ```sh
-./gradlew test
+./gradlew clean test
 ```
 
 La suite exécute les contrats Cucumber avec leurs doubles existants et les tests d’intégration avec un PostgreSQL 16 isolé créé par Testcontainers. Docker doit être accessible au processus Gradle. La base de développement et ses variables d’environnement sont facultatives pour les tests.

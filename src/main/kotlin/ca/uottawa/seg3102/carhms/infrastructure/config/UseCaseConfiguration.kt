@@ -12,6 +12,10 @@ internal class UseCaseConfiguration {
     fun clock(): Clock = Clock.system(CAR_HMS_BUSINESS_ZONE)
 
     @Bean
+    fun webQueries(repository: HmsRepository, directory: HikerDirectory, auth: HmsAuthentication, clock: Clock): WebQueries =
+        WebQueries(repository, directory, auth, clock)
+
+    @Bean
     fun hmsEvents(publisher: ApplicationEventPublisher): HmsEventPublisher = object : HmsEventPublisher {
         override fun publish(event: HmsEvent) = publisher.publishEvent(event)
     }
