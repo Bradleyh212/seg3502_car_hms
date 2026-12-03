@@ -23,6 +23,8 @@ Le profil `demo` crée les comptes fictifs à la première exécution. Le mot de
 
 Codes à usage unique de la base de démonstration : `CAIRN-DEMO-001`, `CAIRN-DEMO-002`, `CAIRN-DEMO-003`. Le profil de démonstration et ses données doivent utiliser une base distincte de la production.
 
+Au démarrage du profil `demo`, Cairn utilise le dernier instantané CCN réussi pour créer jusqu’à six sorties sur des sentiers admissibles, avec des dates et des capacités variées et un point pris sur chaque tracé. Une actualisation CCN réussie depuis **Rapports** remplit aussi les créneaux manquants. Les identifiants des six créneaux sont stables et les randonnées existantes gardent leurs dates, modifications et inscriptions. En l’absence d’instantané, l’application démarre avec les comptes et les invitations de démonstration. Les anciennes sorties fictives encore intactes et sans dépendance sont retirées uniquement en profil `demo`. Les sorties utilisées ou modifiées sont conservées. Leurs anciens sentiers sont retirés de la sélection de nouvelles sorties. Le journal du backend indique les anciens sentiers conservés.
+
 Préparer la recette sur une base dédiée avec le [rapport de QA et les commandes reproductibles](docs/qa-livrable-3.md).
 
 ## Déploiement et configuration
@@ -100,7 +102,7 @@ CAR_HMS_E2E_BASE_URL=http://localhost:8080 npm run e2e
 
 Le dernier exemple exécute Playwright sur Nginx. Désactivez les tâches automatiques pour le parcours des déclencheurs manuels. Omettez `CAR_HMS_E2E_BASE_URL` pour tester avec le serveur Angular local et un backend sur le port 8080. Utilisez une base de démonstration et un code non consommé. Consultez le [README frontend](frontend/README.md) pour les variables Playwright.
 
-Pour vérifier la persistance, relevez l’identifiant d’une randonnée avec point de rencontre, puis arrêtez le backend et PostgreSQL avec `docker compose stop backend postgres` et relancez-les avec `docker compose up -d --wait postgres backend`. Vérifiez l’état sain dans `docker compose ps`, reconnectez-vous et ouvrez le même détail. Gardez le volume du projet lors de l’arrêt des conteneurs.
+Pour vérifier la persistance après un arrêt complet de Compose, suivez la [procédure de démonstration](docs/demonstration-livrable-3.md#vérifier-la-persistance-après-un-arrêt-complet). Utilisez le même projet Compose et conservez son volume PostgreSQL.
 
 ## Auteurs
 

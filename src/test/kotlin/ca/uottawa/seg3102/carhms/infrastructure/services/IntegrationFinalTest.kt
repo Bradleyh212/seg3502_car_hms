@@ -5,6 +5,7 @@ import ca.uottawa.seg3102.carhms.application.dtos.SkillLevel
 import ca.uottawa.seg3102.carhms.application.dtos.TrailDifficulty
 import ca.uottawa.seg3102.carhms.application.dtos.queries.EmergencyContact
 import ca.uottawa.seg3102.carhms.application.dtos.queries.HikerDetails
+import ca.uottawa.seg3102.carhms.application.dtos.results.OrganizerCertificationDetails
 import ca.uottawa.seg3102.carhms.application.usecases.GeoPoint
 import ca.uottawa.seg3102.carhms.application.usecases.HikeRecord
 import ca.uottawa.seg3102.carhms.application.usecases.HikeRegistrationRecord
@@ -13,6 +14,9 @@ import ca.uottawa.seg3102.carhms.application.usecases.HikerRecord
 import ca.uottawa.seg3102.carhms.application.usecases.HmsRepository
 import ca.uottawa.seg3102.carhms.application.usecases.TrailGeography
 import ca.uottawa.seg3102.carhms.application.usecases.TrailMaps
+import ca.uottawa.seg3102.carhms.infrastructure.config.DEMO_ORGANIZER
+import ca.uottawa.seg3102.carhms.infrastructure.config.DemoHikes
+import ca.uottawa.seg3102.carhms.infrastructure.config.DemoTrailCatalog
 import ca.uottawa.seg3102.carhms.infrastructure.persistence.NccTrailReplica
 import ca.uottawa.seg3102.carhms.infrastructure.scheduling.HikeScheduler
 import com.fasterxml.jackson.databind.ObjectMapper
@@ -96,6 +100,86 @@ internal class IntegrationFinalTest @Autowired constructor(
         assertNotNull(after.lastSuccessAt)
         assertEquals(trail.geography, replica.geometry("NCC-42"))
         assertEquals(true, repo.findTrail("NCC-42")?.allowsHiking)
+    }
+
+    @Test
+    fun demoStartsWithoutProviderAndSeedsSixEligibleHikesFromLastSnapshotOnlyOnce() {
+        val organizer = HikerRecord(DEMO_ORGANIZER, HikerDetails("Démo", "555", "Ottawa", LocalDate.parse("1990-01-01"),
+            EmergencyContact("Contact", "555"), SkillLevel.ADVANCED), organizerCertification =
+            OrganizerCertificationDetails("TEST", now.toLocalDate(), now.toLocalDate().plusMonths(1), TrailDifficulty.DIFFICULT))
+        repo.saveHiker(organizer)
+        val lastSnapshot = (101L..108L).map(::trail).mapIndexed { index, trail ->
+            when (index) {
+                6 -> trail.copy(difficulty = TrailDifficulty.VERY_DIFFICULT)
+                7 -> trail.copy(season = "Summer / Été")
+                else -> trail.copy(difficulty = TrailDifficulty.entries[index % 3])
+            }
+        }
+        val demo = DemoHikes(repo, jdbc, replica, DemoTrailCatalog(repo, replica), clock)
+        val provider = NccTrails(replica, clock, json, "http://127.0.0.1:0", false,
+            Duration.ofSeconds(1), Duration.ofSeconds(1))
+        val currentIds = repo.hikes().map { it.id }.toSet()
+        assertNull(provider.refresh().lastSuccessAt)
+        demo.initialize()
+        assertEquals(currentIds, repo.hikes().map { it.id }.toSet())
+
+        val snapshot = replica.replace(lastSnapshot, clock.instant())
+        val userHike = seedHike("NCC-101", 5).copy(title = "Randonnée créée par un utilisateur")
+        repo.saveHike(userHike)
+        assertEquals(snapshot.lastSuccessAt, provider.refresh().lastSuccessAt)
+        demo.initialize()
+        val added = repo.hikes().filter { it.id !in currentIds && it.id != userHike.id }
+        assertEquals(6, added.size)
+        assertEquals(6, added.map { it.trailId }.distinct().size)
+        assertEquals(6, added.map { it.startsAt.toLocalDate() }.distinct().size)
+        assertTrue(added.map { it.capacity }.distinct().size > 1)
+        assertEquals(TrailDifficulty.entries.take(3).toSet(), added.map { repo.findTrail(it.trailId)?.difficulty }.toSet())
+        added.forEach { hike ->
+            val persistedTrail = assertNotNull(repo.findTrail(hike.trailId))
+            assertTrue(persistedTrail.openOn(hike.startsAt.toLocalDate()))
+            assertEquals(replica.geometry(hike.trailId)?.lines?.first()?.first(), assertNotNull(hike.meetingPoint))
+        }
+
+        val retained = added.first().copy(title = "Randonnée de démonstration modifiée")
+        repo.saveHike(retained)
+        DemoHikes(repo, jdbc, replica, DemoTrailCatalog(repo, replica), Clock.offset(clock, Duration.ofDays(3))).initialize()
+        assertEquals(added.map { if (it.id == retained.id) retained else it }.toSet(),
+            repo.hikes().filter { it.id !in currentIds && it.id != userHike.id }.toSet())
+        assertEquals(userHike, repo.findHike(userHike.id))
+    }
+
+    @Test
+    fun demoRetiresOnlyKnownUnusedFictionalHikesAndPreservesDependentRecords() {
+        if (repo.findHiker(DEMO_ORGANIZER) == null) {
+            repo.saveHiker(HikerRecord(DEMO_ORGANIZER, HikerDetails("Démo", "555", "Ottawa", LocalDate.parse("1990-01-01"),
+                EmergencyContact("Contact", "555"), SkillLevel.ADVANCED)))
+        }
+        fun oldHike(suffix: String, trailName: String, difficulty: String, start: String, title: String): HikeRecord {
+            val trailId = "DEMO-$suffix"
+            jdbc.update(
+                """insert into trails (id, name, difficulty, start_location, in_capital_region, allows_hiking,
+                          season_opens, season_closes, source)
+                   values (?, ?, ?, ?, true, true, ?, ?, 'démonstration')""",
+                trailId, trailName, difficulty, start, now.toLocalDate().minusYears(1), now.toLocalDate().plusYears(5),
+            )
+            return HikeRecord(UUID.nameUUIDFromBytes("carhms-demo-$trailId".toByteArray(Charsets.UTF_8)), title,
+                "Sortie guidée de démonstration.", trailId, DEMO_ORGANIZER, now.plusDays(5), Duration.ofHours(2),
+                now.plusDays(4), 1, changedBy = DEMO_ORGANIZER).also(repo::saveHike)
+        }
+        val untouched = oldHike("FORET", "Boucle de la forêt", "EASY", "Stationnement fictif A", "Randonnée en forêt")
+        val booked = oldHike("RIVIERE", "Le long de la rivière", "MODERATE", "Stationnement fictif B", "Sortie au bord de la rivière")
+        val userHike = booked.copy(id = UUID.randomUUID(), title = "Sortie personnelle")
+        repo.saveHike(userHike)
+        repo.saveRegistration(HikeRegistrationRecord(booked.id, DEMO_ORGANIZER, now, RegistrationStatus.CONFIRMED))
+
+        val demo = DemoHikes(repo, jdbc, replica, DemoTrailCatalog(repo, replica), clock)
+        repeat(2) { demo.initialize() }
+        assertNull(repo.findHike(untouched.id))
+        assertNull(repo.findTrail(untouched.trailId))
+        assertEquals(booked, repo.findHike(booked.id))
+        assertEquals(userHike, repo.findHike(userHike.id))
+        assertEquals(RegistrationStatus.CONFIRMED, repo.findRegistration(booked.id, DEMO_ORGANIZER)?.status)
+        assertEquals(false, repo.findTrail(booked.trailId)?.allowsHiking)
     }
 
     @Test

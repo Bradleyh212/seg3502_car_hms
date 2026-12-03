@@ -1,10 +1,12 @@
 package ca.uottawa.seg3102.carhms.infrastructure.web
 
+import ca.uottawa.seg3102.carhms.application.usecases.HikeRecord
 import ca.uottawa.seg3102.carhms.application.usecases.HikerDirectory
 import ca.uottawa.seg3102.carhms.application.usecases.HmsRepository
 import com.fasterxml.jackson.databind.ObjectMapper
 import jakarta.servlet.http.Cookie
 import org.junit.jupiter.api.AfterAll
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc
@@ -21,7 +23,9 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*
 import org.testcontainers.containers.PostgreSQLContainer
 import java.time.Clock
+import java.time.Duration
 import java.time.ZonedDateTime
+import java.util.UUID
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
@@ -38,8 +42,23 @@ class ApiPostgresTest @Autowired constructor(
     private val encoder: PasswordEncoder,
     private val clock: Clock,
 ) {
+    @BeforeEach
+    fun installTestTrail() {
+        val date = ZonedDateTime.now(clock).toLocalDate()
+        jdbc.update(
+            """insert into trails (id, name, difficulty, start_location, in_capital_region, allows_hiking,
+                      season_opens, season_closes, source)
+               values ('DEMO-FORET', 'Boucle de la forêt', 'EASY', 'Stationnement fictif A', true, true, ?, ?, 'test')
+               on conflict (id) do nothing""",
+            date.minusYears(1), date.plusYears(1),
+        )
+    }
+
     @Test
     fun `public output is private and sessions rotate and expire on logout`() {
+        val starts = ZonedDateTime.now(clock).plusDays(3).withHour(10).toOffsetDateTime()
+        repository.saveHike(HikeRecord(UUID.randomUUID(), "Randonnée en forêt", "Fixture de recette", "DEMO-FORET",
+            ORGANIZER, starts, Duration.ofHours(2), starts.minusDays(1), 1))
         val open = perform(get("/api/hikes").param("trail", "forêt"), 200).body()
         assertEquals(1, open.size())
         assertEquals("Jo Lévesque", open[0]["organizerName"].asText())

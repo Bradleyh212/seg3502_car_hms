@@ -24,10 +24,23 @@ internal class NccTrailReplica(private val jdbc: JdbcTemplate, private val mappe
         { rs, _ -> NccRefresh(updated, rs.getInt(2), rs.getObject(1, OffsetDateTime::class.java).toInstant()) },
     ).firstOrNull() ?: NccRefresh(false, 0, null)
 
+    fun activeHikingGeometries(): Map<String, TrailGeography> =
+        jdbc.query(
+            """select id, geometry::text from trails
+               where source = 'NCC' and in_capital_region and allows_hiking and geometry is not null
+                 and exists (select 1 from trail_replication where source = 'NCC')""",
+            { rs, _ -> rs.getString(1) to mapper.readValue(rs.getString(2), TrailGeography::class.java) },
+        ).toMap()
+
+    // Call only in the transaction which reads or replaces the snapshot.
+    fun lockSnapshot() {
+        jdbc.queryForObject("select 1 from pg_advisory_xact_lock(35403101)", Int::class.javaObjectType)
+    }
+
     @Transactional
     fun replace(trails: List<NccTrail>, started: Instant): NccRefresh {
         require(trails.isNotEmpty())
-        jdbc.queryForObject("select 1 from pg_advisory_xact_lock(35403101)", Int::class.javaObjectType)
+        lockSnapshot()
         val previousSnapshot = jdbc.query(
             "select snapshot_started_at from trail_replication where source = 'NCC'",
             { rs, _ -> rs.getObject(1, OffsetDateTime::class.java).toInstant() },

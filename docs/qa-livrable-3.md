@@ -136,3 +136,9 @@ En fin d’essai, utiliser `dc --profile mailpit down` pour libérer les ports e
 ## Assistance IA
 
 ChatGPT Codex a comparé le code et les réponses publiques CCN, préparé les correctifs et leurs régressions, exécuté les vérifications locales et consigné les résultats et procédures de recette. La validation de livraison sur les conteneurs reconstruits demeure une étape d’acceptation.
+
+## Recette des sorties CCN de démonstration
+
+L’équipe a confirmé dans Docker que les sentiers importés sont proposés et que Leaflet affiche un tracé réel. L’initialisation QA propose désormais six créneaux stables à partir du dernier instantané réussi, avec un point issu de la géométrie de chaque sentier. Une ancienne sortie fictive générée reste en base si elle a une inscription, une transition de plus que la création ou d’autres indices de modification ou d’utilisation. Son sentier est désactivé pour les nouvelles sorties.
+
+Sur la copie QA, la compilation Kotlin de secours réussit avec les dépendances en cache, hors adaptateur SMTP. Les 110 tests du sous-ensemble passent, dont 100 scénarios Cucumber et leurs 567 étapes. Les sept tests Vitest, la compilation stricte Angular et la vérification TypeScript du fichier Playwright passent. Le build Angular de production s’interrompt avec le code 134 et Gradle ne peut pas ouvrir son socket de verrouillage. Docker Desktop refuse l’accès au socket. Les nouvelles régressions PostgreSQL et la vérification après `docker compose down` et `docker compose up -d` restent à exécuter avec la [procédure de persistance](demonstration-livrable-3.md#vérifier-la-persistance-après-un-arrêt-complet).

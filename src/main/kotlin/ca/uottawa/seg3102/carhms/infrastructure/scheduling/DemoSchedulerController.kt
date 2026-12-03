@@ -2,9 +2,12 @@ package ca.uottawa.seg3102.carhms.infrastructure.scheduling
 
 import ca.uottawa.seg3102.carhms.application.dtos.RegistrationStatus
 import ca.uottawa.seg3102.carhms.application.usecases.CAR_HMS_BUSINESS_ZONE
+import ca.uottawa.seg3102.carhms.application.usecases.CommandRejectedException
 import ca.uottawa.seg3102.carhms.application.usecases.HikeRecord
 import ca.uottawa.seg3102.carhms.application.usecases.HikeRegistrationRecord
 import ca.uottawa.seg3102.carhms.application.usecases.HmsRepository
+import ca.uottawa.seg3102.carhms.infrastructure.config.DEMO_ORGANIZER
+import ca.uottawa.seg3102.carhms.infrastructure.config.DemoTrailCatalog
 import ca.uottawa.seg3102.carhms.infrastructure.services.OpenMeteoWeather
 import org.springframework.context.annotation.Profile
 import org.springframework.http.HttpStatus
@@ -26,6 +29,7 @@ internal class DemoSchedulerController(
     private val weather: OpenMeteoWeather,
     private val repository: HmsRepository,
     private val clock: Clock,
+    private val catalog: DemoTrailCatalog,
 ) {
     @GetMapping
     @ResponseStatus(HttpStatus.NO_CONTENT)
@@ -41,15 +45,19 @@ internal class DemoSchedulerController(
     @PostMapping("/fixtures")
     fun prepare(): Map<String, UUID> {
         val now = clock.instant().atZone(CAR_HMS_BUSINESS_ZONE).toOffsetDateTime()
-        val organizer = "organisateur@cairn.example"
         val hiker = "randonneur@cairn.example"
         return repository.transaction {
-            val trail = repository.trails().firstOrNull { it.id.startsWith("NCC-") && it.allowsHiking && it.openOn(now.toLocalDate().plusDays(1)) }
-                ?: repository.findTrail("DEMO-FORET") ?: error("Sentier de démonstration absent")
-            val closing = HikeRecord(UUID.randomUUID(), "Démo · Fermeture", "Échéance dépassée", trail.id, organizer,
-                now.plusDays(2), Duration.ofHours(2), now.minusMinutes(1), 6, changedBy = organizer)
-            val reminder = HikeRecord(UUID.randomUUID(), "Démo · Rappel", "Randonnée demain", trail.id, organizer,
-                now.plusDays(1), Duration.ofHours(2), now.plusHours(1), 6, changedBy = organizer)
+            val certification = repository.findHiker(DEMO_ORGANIZER)?.organizerCertification
+            val trail = certification?.let { certificate ->
+                catalog.trails().firstOrNull {
+                    it.isEligible(now.plusDays(1).toLocalDate(), certificate) &&
+                        it.isEligible(now.plusDays(2).toLocalDate(), certificate)
+                }
+            } ?: throw CommandRejectedException("Aucun sentier CCN admissible. Actualisez les sentiers pour préparer la démonstration.")
+            val closing = HikeRecord(UUID.randomUUID(), "Démo · Fermeture", "Échéance dépassée", trail.trail.id, DEMO_ORGANIZER,
+                now.plusDays(2), Duration.ofHours(2), now.minusMinutes(1), 6, changedBy = DEMO_ORGANIZER, meetingPoint = trail.point)
+            val reminder = HikeRecord(UUID.randomUUID(), "Démo · Rappel", "Randonnée demain", trail.trail.id, DEMO_ORGANIZER,
+                now.plusDays(1), Duration.ofHours(2), now.plusHours(1), 6, changedBy = DEMO_ORGANIZER, meetingPoint = trail.point)
             repository.saveHike(closing)
             repository.saveHike(reminder)
             repository.saveRegistration(HikeRegistrationRecord(reminder.id, hiker, now, RegistrationStatus.CONFIRMED))

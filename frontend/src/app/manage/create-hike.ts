@@ -36,16 +36,18 @@ import { Feedback } from '../shared/feedback';
           <label>Durée (minutes) <input type="number" min="1" step="1" formControlName="minutes" required></label>
           <label>Capacité <input type="number" min="1" step="1" formControlName="capacity" required></label>
         </div>
-        @if (map.data(); as route) {
-          @if (route.geography) {
-            <div class="form-stack">
+        <div class="form-stack" role="group" aria-labelledby="meeting-point-label">
+          <strong id="meeting-point-label">Point de rencontre (facultatif)</strong>
+          @if (map.data(); as route) {
+            @if (route.geography) {
               <p>Cliquez sur la carte pour sélectionner ou déplacer le point de rencontre.</p>
               <cairn-trail-map [name]="trailName()" [geography]="route.geography" [point]="meetingPoint()"
                 [selectable]="true" (selected)="meetingPoint.set($event)" />
-              @if (meetingPoint()) { <div><button type="button" class="button secondary" (click)="meetingPoint.set(null)">Réinitialiser le point</button></div> }
-            </div>
-          } @else { <p class="hint">Ce sentier ne dispose pas de tracé publié.</p> }
-        }
+              @if (meetingPoint()) { <div><button type="button" class="button secondary" (click)="meetingPoint.set(null)">Retirer le point</button></div> }
+            } @else { <p class="hint">Ce sentier ne dispose pas de tracé publié.</p> }
+          }
+          @if (!meetingPoint()) { <p class="hint" role="status">Aucun point de rencontre sélectionné.</p> }
+        </div>
         <cairn-feedback [error]="map.error()" />
         <cairn-feedback [busy]="trails.busy()" [error]="trails.error()" />
         @if (trails.error()) { <button type="button" class="button secondary" (click)="loadTrails(form.controls.startsAt.value.slice(0, 10))">Recharger les sentiers</button> }
