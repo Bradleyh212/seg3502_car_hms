@@ -1,6 +1,6 @@
 import { Component, computed, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { difficulties, hikeStates, registrationLabels, type Hike, type MemberHike } from '../core/models';
+import { difficulties, hikeStates, type Hike, type MemberHike } from '../core/models';
 import { durationLabel, hikeDate, hikeTime } from '../core/time';
 
 @Component({
@@ -26,7 +26,7 @@ import { durationLabel, hikeDate, hikeTime } from '../core/time';
       </dl>
       @if (member(); as hike) {
         @if (hike.myRegistration && hike.myRegistration !== 'CANCELLED') {
-          <p class="notice" role="status">Inscription {{ registrationLabels[hike.myRegistration].toLowerCase() }}
+          <p class="notice" role="status">{{ hike.myRegistration === 'WAITLISTED' ? 'En liste d’attente' : 'Inscription confirmée' }}
             · <a routerLink="/mes-inscriptions">Voir mes inscriptions</a></p>
         } @else if (hike.canRegister) {
           <button [disabled]="busy()" class="button" (click)="signup.emit(hike.hikeId)">
@@ -51,7 +51,6 @@ export class HikePanel {
   readonly durationLabel = durationLabel;
   readonly difficulties = difficulties;
   readonly hikeStates = hikeStates;
-  readonly registrationLabels = registrationLabels;
   readonly member = computed(() => {
     const hike = this.hike();
     return 'state' in hike ? hike : null;

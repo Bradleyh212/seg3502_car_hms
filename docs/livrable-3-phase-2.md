@@ -14,7 +14,7 @@ Les rapports XML de la phase 1 confirment 107 tests réussis, sans échec ni tes
 - `infrastructure/persistence` résout le répertoire des randonneurs et les administrateurs. La migration `V2` ajoute une table d’administrateurs qui référence les identifiants.
 - `infrastructure/config/DemoData.kt` prépare les comptes et sentiers fictifs avec le profil explicite `demo`.
 - `src/test/.../infrastructure/web` contient un test MVC avec les doubles existants et deux scénarios MVC avec PostgreSQL.
-- `frontend/` est réservé à Angular. Le point de contrôle PostgreSQL de cette phase reste à valider avant cette intégration.
+- `frontend/` contient la SPA Angular, ses pages françaises, son proxy local et ses tests.
 
 ## Contrat API
 
@@ -66,21 +66,29 @@ Le client initialise le CSRF avec `GET /api/auth/csrf`, puis recopie le cookie `
 | Tests de contrats et test `ApiSecurityTest` | 102 réussis via le lanceur JUnit Platform, dont 99 scénarios Cucumber. MockMvc utilise la chaîne Spring Security réelle et le dépôt en mémoire. |
 | Suite `./gradlew clean test` | Bloquée avant compilation par `SocketException: Operation not permitted` dans le service de verrouillage Gradle. |
 | Test `ApiPostgresTest` et démarrage Spring Boot avec PostgreSQL | Tests écrits et compilés. Leur exécution dépend du moteur Docker, dont l’accès est refusé dans cette session. |
-| Angular et bout en bout navigateur | En attente du point de contrôle backend. |
+| Base backend `7c6075c` validée sur le Mac | 110 réussites. Les rapports XML montrent 101 tests de contrats, 6 tests PostgreSQL et 3 tests Web. |
 
 Codex (GPT-6, application Codex Desktop) a aidé à vérifier les rapports de la phase 1, à implémenter les adaptations MVC/Security et les opérations applicatives, à écrire les scénarios de vérification et à documenter l’API. Les tests réellement exécutés figurent dans le tableau.
 
-## Travaux à poursuivre
+## Suite Angular
 
-Valider la suite PostgreSQL et démarrer Spring Boot en mode Web. Construire ensuite la SPA Angular avec les maquettes françaises du rapport, utiliser `/api` via le proxy de développement et vérifier le parcours de bout en bout. L’import CCN, la météo, le courriel, les déclencheurs planifiés et le déploiement Nginx complet restent pour la phase suivante.
+L’interface suit la disposition décrite dans le rapport de l’équipe : filtres en haut, liste de résultats et panneau de détails, puis actions selon le rôle de la session. Les panneaux s’empilent sur mobile. Le visiteur consulte les randonnées ouvertes. Le randonneur authentifié consulte aussi les randonnées complètes accessibles par liste d’attente et retrouve ses inscriptions et son profil. Les organisateurs disposent de la création et de l’annulation avec un choix de sentier filtré à la date retenue. Les administrateurs ont accès aux profils, adhésions, certifications, annulations et rapports.
+
+Le client s’appuie sur les DTO existants. L’infrastructure Spring et le schéma PostgreSQL sont inchangés. `GET /api/auth/me` restaure l’état à l’actualisation. Angular gère l’en-tête CSRF à partir du cookie de Spring et renouvelle le jeton lors des transitions de session. Un 401 sur une opération protégée retire l’identité locale. Un 403 affiche un refus et conserve la session. La saisie des dates de départ utilise le fuseau de Toronto, y compris les changements d’heure.
+
+| Vérification frontend | Résultat |
+| --- | --- |
+| Compilation stricte des composants et templates | Réussie avec les dépendances Angular 18.2.8 disponibles en cache, dans une copie de vérification. |
+| Construction de production de vérification | Réussie avec Angular CLI 18.2.9 et le fournisseur zoneless correspondant dans la copie. Le projet cible Angular 21.2. |
+| Logique de dates et durées | Sept assertions exécutées avec Node.js 24, incluant le passage à l’heure d’été et l’heure répétée en automne. |
+| Détection des parcours Playwright | Deux parcours détectés par `playwright test --list`. Les parcours utilisent le backend et les comptes de démonstration. |
+| `npm install`, build Angular 21.2 et suite Vitest | Bloqués par l’échec de résolution DNS de `registry.npmjs.org`. |
+| Navigateur, captures et communication de bout en bout | Moteur Docker inaccessible, port de boucle locale refusé et démarrage Chromium refusé par le système. Les captures sont configurées dans le parcours public. |
+
+Codex a aidé à relire le contrat REST et la description du rapport, à écrire les écrans Angular et les tests, à vérifier les conversions de dates et à construire une copie de vérification avec les dépendances disponibles. Les tests du backend d’origine sont restés intacts. La suite Angular n’ajoute aucune donnée de démonstration au client.
+
+L’import CCN, la météo, le courriel de production, les déclencheurs planifiés et le déploiement Nginx complet restent pour la phase suivante.
 
 ## Reprise de la branche
 
-Le dossier source était accessible en lecture. Le travail est dans une copie de la branche publiée. GitHub a refusé la création de la référence distante avec HTTP 403, et Git ne résout pas le nom de l’hôte GitHub dans cette session. Le fichier `seg3502-d3-phase-2-backend.mbox` contient uniquement les commits de cette phase. À partir du dépôt d’origine, avec un arbre de travail propre et le fichier téléchargé dans `~/Downloads` :
-
-```sh
-git fetch origin
-git switch -c feature/d3-web-security-frontend origin/feature/d3-infrastructure-foundation
-git am "$HOME/Downloads/seg3502-d3-phase-2-backend.mbox"
-./gradlew clean test
-```
+Le correctif Angular se base sur `7c6075c` et contient uniquement les nouveaux commits frontend et documentation. Appliquer le fichier `seg3502-d3-phase-2-angular.mbox` sur `feature/d3-web-security-frontend` et suivre le [README du frontend](../frontend/README.md).
