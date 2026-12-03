@@ -1,6 +1,6 @@
 # CAR-HMS
 
-Backend Kotlin et Spring Boot du Cairn Hiking Event Management System. Le livrable 3 met en place la persistance PostgreSQL, les cas d’utilisation et leur API Web sécurisée.
+Backend Kotlin et Spring Boot du Cairn Hiking Event Management System. Le livrable 3 met en place la persistance PostgreSQL, les cas d’utilisation, leur API Web sécurisée et l’interface Angular.
 
 ## Prérequis
 
@@ -54,7 +54,19 @@ Tous les comptes utilisent la valeur de `CAR_HMS_DEMO_PASSWORD` au premier déma
 
 Consultez le [contrat REST et la matrice des permissions](docs/livrable-3-phase-2.md#contrat-api). Pour les requêtes avec mutation, initialisez `/api/auth/csrf` et transmettez la valeur du cookie `XSRF-TOKEN` dans `X-XSRF-TOKEN`. Réinitialisez le jeton après connexion et déconnexion.
 
-La SPA Angular sera intégrée après la validation complète de l’API sur PostgreSQL. Le dossier `frontend/` est réservé à cette intégration.
+## Interface Angular
+
+Avec Node.js 20.19+, 22.12+ ou 24.x, démarrez le backend et PostgreSQL, puis ouvrez un deuxième terminal.
+
+```sh
+cd frontend
+npm install
+npm start
+```
+
+Ouvrez [http://localhost:4200](http://localhost:4200). Le proxy Angular transmet `/api` à Spring Boot sur le port 8080. En mode démonstration local, utilisez `CAR_HMS_SECURE_COOKIES=false` côté backend pour autoriser les cookies sur HTTP.
+
+Exécutez `npm test` pour les tests unitaires, `npm run build` pour la construction et `npm run e2e` pour les parcours navigateur. Le [README du frontend](frontend/README.md) explique la préparation de Chromium et de la base de démonstration.
 
 ## Tests
 
