@@ -109,6 +109,7 @@ interface HmsAuthentication {
 
 interface HmsEmailGateway {
     fun send(recipient: String, subject: String, body: String)
+    fun enqueue(key: String, recipient: String, subject: String, body: String) = send(recipient, subject, body)
 }
 
 interface HmsWeatherGateway {

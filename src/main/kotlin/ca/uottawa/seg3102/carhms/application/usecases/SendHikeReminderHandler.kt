@@ -28,8 +28,16 @@ class SendHikeReminderHandler(
         val warning = forecast?.takeIf { listOf("pluie", "neige", "orage", "rafales").any { hazard -> it.contains(hazard, ignoreCase = true) } }
             ?.let { " Avertissement météo : $it." }.orEmpty()
         val body = "Randonnée le ${hikeDate} à ${localStart.toLocalTime()}, sentier ${trail.name}, départ : ${trail.startLocation}.$warning"
-        repository.registrationsForHike(hike.id)
-            .filter { it.status == RegistrationStatus.CONFIRMED }
-            .forEach { email.send(it.hikerEmail, "Rappel de randonnée", body) }
+        repository.transaction {
+            val current = repository.findHike(hike.id)
+            if (current == null || current.state == HikeState.CANCELLED || current.startsAt != hike.startsAt) {
+                return@transaction
+            }
+            repository.registrationsForHike(hike.id)
+                .filter { it.status == RegistrationStatus.CONFIRMED }
+                .forEach {
+                    email.enqueue("reminder:${hike.id}:$hikeDate:${it.hikerEmail}", it.hikerEmail, "Rappel de randonnée", body)
+                }
+        }
     }
 }
