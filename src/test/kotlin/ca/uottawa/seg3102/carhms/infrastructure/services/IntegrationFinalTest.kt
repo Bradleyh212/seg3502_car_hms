@@ -15,6 +15,7 @@ import ca.uottawa.seg3102.carhms.application.usecases.TrailGeography
 import ca.uottawa.seg3102.carhms.application.usecases.TrailMaps
 import ca.uottawa.seg3102.carhms.infrastructure.persistence.NccTrailReplica
 import ca.uottawa.seg3102.carhms.infrastructure.scheduling.HikeScheduler
+import com.fasterxml.jackson.databind.ObjectMapper
 import org.junit.jupiter.api.BeforeEach
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
@@ -49,6 +50,7 @@ internal class IntegrationFinalTest @Autowired constructor(
     private val scheduler: HikeScheduler,
     private val weather: OpenMeteoWeather,
     private val queue: NotificationOutbox,
+    private val json: ObjectMapper,
 ) {
     @TestConfiguration
     class FixedClock {
@@ -78,6 +80,22 @@ internal class IntegrationFinalTest @Autowired constructor(
         assertEquals(false, repo.findTrail("NCC-11")?.allowsHiking)
         assertEquals(point, map.forHike(hike.id).meetingPoint)
         assertEquals(trail.geography, replica.geometry("NCC-11"))
+    }
+
+    @Test
+    fun failedProviderRefreshPreservesGeometryAndSuccessTimestamp() {
+        val trail = trail(42)
+        val initial = replica.replace(listOf(trail), clock.instant())
+        val failing = NccTrails(replica, clock, json, "http://127.0.0.1:0", false,
+            Duration.ofSeconds(1), Duration.ofSeconds(1))
+        val after = failing.refresh()
+
+        assertEquals(false, after.updated)
+        assertEquals(initial.count, after.count)
+        assertEquals(initial.lastSuccessAt, after.lastSuccessAt)
+        assertNotNull(after.lastSuccessAt)
+        assertEquals(trail.geography, replica.geometry("NCC-42"))
+        assertEquals(true, repo.findTrail("NCC-42")?.allowsHiking)
     }
 
     @Test

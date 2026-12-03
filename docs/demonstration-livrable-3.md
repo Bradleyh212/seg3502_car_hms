@@ -2,7 +2,7 @@
 
 **Lien vidéo de l’équipe** — À ajouter après l’enregistrement.
 
-Préparer une base de démonstration distincte et choisir des codes d’invitation inutilisés. Démarrer Nginx, le backend, PostgreSQL et Mailpit selon le README. Désactiver les tâches automatiques pour la vidéo et activer le worker SMTP. Garder un sentier CCN admissible avec géométrie et un itinéraire de démonstration de capacité 1. Ouvrir des fenêtres séparées pour le visiteur, l’organisateur et l’administrateur si nécessaire.
+Avant l’enregistrement, suivre la [recette finale](qa-livrable-3.md) et confirmer qu’un tracé issu de la dernière actualisation CCN s’affiche. Préparer une base de démonstration distincte et choisir des codes d’invitation inutilisés. Démarrer Nginx, le backend, PostgreSQL et Mailpit selon le README. Désactiver les tâches automatiques pour la vidéo et activer le worker SMTP. Garder un sentier CCN admissible avec géométrie et un itinéraire de démonstration de capacité 1. Ouvrir des fenêtres séparées pour le visiteur, l’organisateur et l’administrateur si nécessaire.
 
 | Temps | Parcours | À montrer |
 | --- | --- | --- |

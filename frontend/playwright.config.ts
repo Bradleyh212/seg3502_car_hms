@@ -9,7 +9,8 @@ export default defineConfig({
   timeout: 120_000,
   use: {
     baseURL: deployed ?? 'http://localhost:4200',
-    trace: 'retain-on-failure',
+    // Playwright traces include form inputs and request bodies, including the demo password.
+    trace: 'off',
     screenshot: 'only-on-failure',
     ...devices['Desktop Chrome'],
   },

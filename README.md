@@ -23,6 +23,8 @@ Le profil `demo` crée les comptes fictifs à la première exécution. Le mot de
 
 Codes à usage unique de la base de démonstration : `CAIRN-DEMO-001`, `CAIRN-DEMO-002`, `CAIRN-DEMO-003`. Le profil de démonstration et ses données doivent utiliser une base distincte de la production.
 
+Préparer la recette sur une base dédiée avec le [rapport de QA et les commandes reproductibles](docs/qa-livrable-3.md).
+
 ## Déploiement et configuration
 
 La copie `.env.example` configure l’accès HTTP local avec `CAR_HMS_SECURE_COOKIES=false`. Pour un déploiement en HTTPS, configurez `CAR_HMS_PROFILE=prod`, `CAR_HMS_SECURE_COOKIES=true` et placez un proxy TLS devant l’écoute Nginx. Gardez le frontend et l’API sur la même origine. Le flux de connexion utilise le cookie de session HttpOnly et le jeton XSRF lu par Angular. Nginx désactive la mise en cache des réponses API.

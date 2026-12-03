@@ -9,6 +9,7 @@ import java.time.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -20,9 +21,11 @@ class ProviderAdaptersTest {
     @Test
     fun projectsNccSnapshotAndPreservesUnknownParking() {
         val snapshot = NccSnapshot { parameters ->
+            assertEquals("HIKING = 'Y'", parameters["where"])
             if ("returnIdsOnly" in parameters) json.readTree("""{"objectIds":[17]}""")
             else {
                 assertEquals("4326", parameters["outSR"])
+                assertFalse(parameters.getValue("outFields").split(",").contains("NCC_PRIVATE"))
                 javaClass.getResourceAsStream("/providers/ncc-page.json")!!.use { json.readTree(it) }
             }
         }.fetch().single()
@@ -32,6 +35,28 @@ class ProviderAdaptersTest {
         assertNull(snapshot.parking)
         assertEquals(point, snapshot.geography?.lines?.first()?.first())
         assertEquals(2, snapshot.geography?.lines?.size)
+    }
+
+    @Test
+    fun acceptsMostDifficultCodePublishedByNcc() {
+        val trail = NccSnapshot { params ->
+            if ("returnIdsOnly" in params) json.readTree("""{"objectIds":[17]}""")
+            else javaClass.getResource("/providers/ncc-page.json")!!.readText()
+                .replace("Easy / Facile", "Most Difficult / Très difficile").let(json::readTree)
+        }.fetch().single()
+        assertEquals(TrailDifficulty.VERY_DIFFICULT, trail.difficulty)
+    }
+
+    @Test
+    fun arcGisErrorsExposeCodesButNotProviderStrings() {
+        val response = assertFailsWith<ProviderResponseException> {
+            readProviderResponse(json, 200, """{"error":{"code":400,"details":["provider-controlled-details"]}}""")
+        }
+        assertEquals("HTTP 200, code fournisseur 400", response.safeProviderDiagnostic())
+        assertFalse(response.safeProviderDiagnostic().contains("provider-controlled-details"))
+        assertEquals(503, assertFailsWith<ProviderResponseException> {
+            readProviderResponse(json, 503, "untrusted response")
+        }.status)
     }
 
     @Test
