@@ -82,7 +82,7 @@ internal class SessionSecurity {
             .sessionManagement { it.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED) }
             .authorizeHttpRequests { rules ->
                 rules
-                    .requestMatchers(HttpMethod.GET, "/api/hikes", "/api/hikes/{id}/map", "/api/auth/csrf").permitAll()
+                    .requestMatchers(HttpMethod.GET, "/healthz", "/api/hikes", "/api/hikes/{id}/map", "/api/auth/csrf").permitAll()
                     .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/hikers").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/auth/me").authenticated()
                     .requestMatchers(HttpMethod.POST, "/api/auth/logout").authenticated()
